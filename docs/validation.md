@@ -6,7 +6,7 @@ The commands below match the maintainer validation performed for version `0.1.0`
 
 ## Validation status labels
 
-Use these labels when publishing results:
+Use these labels when recording results:
 
 - **Maintainer tested**: reproduced by the project maintainer on the documented hardware.
 - **Community tested**: reproduced by a contributor with complete evidence.
@@ -357,9 +357,9 @@ Create `validation/RESULTS.md` containing at least:
 - Failures or limits:
 ```
 
-Do not include model files, credentials, tokens, private hostnames, or other secrets in the evidence archive. Review logs for personal absolute paths before publishing; redact only sensitive path components and state that redaction was performed.
+Do not include model files, credentials, tokens, private hostnames, or other secrets in the evidence archive. Treat the validation directory and archive as private local records by default: they may contain absolute paths, hostnames, usernames, hardware identifiers, process information, or other environment details.
 
-## 12. Package the evidence
+## 12. Package the evidence locally
 
 ```bash
 ARCHIVE="legacy-gpu-llm-$(cat VERSION)-validation-$(date +%Y%m%d-%H%M%S).tar.gz"
@@ -369,13 +369,7 @@ sha256sum "$ARCHIVE" | tee "$ARCHIVE.sha256"
 ls -lh "$ARCHIVE" "$ARCHIVE.sha256"
 ```
 
-## Publishing evidence
-
-Do not commit large generated validation archives to the Git repository.
-
-For an official project validation, attach the archive and checksum to the corresponding GitHub Release. For a community GPU result, attach them to the pull request, issue, or an external immutable location and include the checksum and `RESULTS.md` in the discussion.
-
-A validation archive supports reproducibility and review, but it does not automatically make a new hardware profile **maintainer tested**. Label the source of every result accurately.
+The archive provides a stable local snapshot that can be compared with later builds, driver changes, model updates, or profile revisions. Keep the archive and checksum outside the Git repository. Do not commit generated validation logs or archives.
 
 ## Acceptance checklist
 
