@@ -1,0 +1,35 @@
+#!/bin/sh
+
+set -eu
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=common.sh
+. "$SCRIPT_DIR/common.sh"
+load_profile
+ensure_image
+
+[ "$#" -ge 1 ] || fail "usage: $0 /absolute/path/to/model.gguf [extra llama.cpp arguments]"
+MODEL=$1
+shift
+case "$MODEL" in
+    /*) ;;
+    *) MODEL=$(CDPATH= cd -- "$(dirname -- "$MODEL")" && pwd)/$(basename -- "$MODEL") ;;
+esac
+[ -f "$MODEL" ] || fail "model file not found: $MODEL"
+MODEL_DIR=$(dirname -- "$MODEL")
+MODEL_FILE=$(basename -- "$MODEL")
+
+exec podman run --rm -it \
+    --device "$GPU_DEVICE" \
+    --security-opt=label=disable \
+    --volume "$MODEL_DIR:/models:ro" \
+    --entrypoint /opt/llama.cpp/llama-cli \
+    "$IMAGE_NAME" \
+    --model "/models/$MODEL_FILE" \
+    --n-gpu-layers "$N_GPU_LAYERS" \
+    --ctx-size "$CONTEXT_SIZE" \
+    --flash-attn "$FLASH_ATTENTION" \
+    --batch-size "$BATCH_SIZE" \
+    --ubatch-size "$UBATCH_SIZE" \
+    --conversation \
+    --system-prompt "$SYSTEM_PROMPT" \
+    "$@"

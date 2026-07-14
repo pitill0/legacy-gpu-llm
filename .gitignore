@@ -1,0 +1,25 @@
+# Models and weights
+*.gguf
+*.ggml
+*.safetensors
+models/
+
+# Build and runtime output
+build/
+cache/
+results/*.json
+results/*.csv
+results/*.log
+*.log
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store

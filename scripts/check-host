@@ -1,0 +1,58 @@
+#!/bin/sh
+
+set -eu
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=common.sh
+. "$SCRIPT_DIR/common.sh"
+load_profile
+
+FAILURES=0
+
+check_command() {
+    if command -v "$1" >/dev/null 2>&1; then
+        printf '[ok]   %s: %s\n' "$1" "$(command -v "$1")"
+    else
+        printf '[fail] command not found: %s\n' "$1" >&2
+        FAILURES=$((FAILURES + 1))
+    fi
+}
+
+printf 'legacy-gpu-llm host check\n'
+printf 'Profile: %s\n\n' "$PROFILE"
+
+check_command podman
+check_command nvidia-smi
+check_command nvidia-ctk
+
+if command -v podman >/dev/null 2>&1; then
+    printf '\nPodman:\n'
+    podman --version || FAILURES=$((FAILURES + 1))
+fi
+
+if command -v nvidia-smi >/dev/null 2>&1; then
+    printf '\nNVIDIA driver and GPU:\n'
+    if ! nvidia-smi --query-gpu=name,driver_version,memory.total,compute_cap --format=csv,noheader; then
+        nvidia-smi || true
+        printf '[warn] compact GPU query failed; inspect nvidia-smi output above\n' >&2
+    fi
+fi
+
+if command -v nvidia-ctk >/dev/null 2>&1; then
+    printf '\nCDI devices:\n'
+    CDI_OUTPUT=$(nvidia-ctk cdi list 2>&1 || true)
+    printf '%s\n' "$CDI_OUTPUT"
+    if printf '%s\n' "$CDI_OUTPUT" | grep -F "$GPU_DEVICE" >/dev/null 2>&1; then
+        printf '[ok]   required CDI device found: %s\n' "$GPU_DEVICE"
+    else
+        printf '[fail] required CDI device not found: %s\n' "$GPU_DEVICE" >&2
+        printf '       Generate it with: sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml\n' >&2
+        FAILURES=$((FAILURES + 1))
+    fi
+fi
+
+if [ "$FAILURES" -ne 0 ]; then
+    printf '\nHost check completed with %s failure(s).\n' "$FAILURES" >&2
+    exit 1
+fi
+
+printf '\nHost check passed.\n'

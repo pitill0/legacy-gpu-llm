@@ -1,0 +1,30 @@
+#!/bin/sh
+
+set -eu
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=common.sh
+. "$SCRIPT_DIR/common.sh"
+load_profile
+require_command podman
+
+LLAMA_CPP_REF=${LLAMA_CPP_REF:-master}
+CUDA_IMAGE=${CUDA_IMAGE:-docker.io/nvidia/cuda:12.9.1-devel-ubuntu22.04}
+CUDA_RUNTIME_IMAGE=${CUDA_RUNTIME_IMAGE:-docker.io/nvidia/cuda:12.9.1-runtime-ubuntu22.04}
+BUILD_JOBS=${BUILD_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || printf '4')}
+
+info "Building $IMAGE_NAME"
+printf '    llama.cpp ref:       %s\n' "$LLAMA_CPP_REF"
+printf '    CUDA architectures:  %s\n' "$CUDA_ARCHITECTURES"
+printf '    build jobs:           %s\n' "$BUILD_JOBS"
+
+podman build \
+    --tag "$IMAGE_NAME" \
+    --build-arg "LLAMA_CPP_REF=$LLAMA_CPP_REF" \
+    --build-arg "CUDA_ARCHITECTURES=$CUDA_ARCHITECTURES" \
+    --build-arg "BUILD_JOBS=$BUILD_JOBS" \
+    --build-arg "CUDA_IMAGE=$CUDA_IMAGE" \
+    --build-arg "CUDA_RUNTIME_IMAGE=$CUDA_RUNTIME_IMAGE" \
+    --file "$PROJECT_ROOT/Containerfile" \
+    "$PROJECT_ROOT"
+
+info "Build complete"

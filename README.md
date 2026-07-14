@@ -1,2 +1,213 @@
 # legacy-gpu-llm
-Give older GPUs a second life running local LLMs with reproducible containers, hardware profiles and low-VRAM configurations.
+
+Give older GPUs a second life running local LLMs with reproducible containers, hardware profiles, and practical low-VRAM configurations.
+
+> [!IMPORTANT]
+> Version 0.1.0 is intentionally narrow. It documents and automates one configuration tested by the maintainer: NVIDIA GeForce GTX 1060 6 GB (Pascal, compute capability 6.1), Podman, NVIDIA CDI, CUDA, and `llama.cpp`.
+
+## Why this project exists
+
+Most local-LLM guides assume recent hardware and generous VRAM. `legacy-gpu-llm` starts from a different question:
+
+**What can older or modest hardware run reliably, and how can those results be reproduced?**
+
+The project aims to collect:
+
+- hardware-specific profiles;
+- repeatable container builds;
+- conservative low-VRAM defaults;
+- measured benchmarks;
+- clearly labelled community results.
+
+“Legacy” does not mean useless or necessarily unsupported. It refers to hardware that is no longer considered high-end but can still provide useful local inference performance.
+
+## Current support
+
+| Hardware | Backend | Runtime | Status |
+|---|---|---|---|
+| NVIDIA GTX 1060 6 GB | `llama.cpp` CUDA | Podman + NVIDIA CDI | Maintainer tested |
+| Other NVIDIA Pascal GPUs | `llama.cpp` CUDA | Podman + NVIDIA CDI | Unverified |
+| AMD / Intel GPUs | Not defined yet | Not defined yet | Not supported yet |
+
+## Tested host
+
+The initial profile was validated with:
+
+- Intel Core i7-7700;
+- 32 GB system RAM;
+- NVIDIA GeForce GTX 1060 6 GB;
+- NVIDIA driver 580.126.18;
+- Podman with NVIDIA CDI;
+- a Wayland desktop using part of the available VRAM.
+
+The host distribution is not part of the container contract. CRUX Linux was used during development, but any Linux system with a working Podman and NVIDIA CDI setup may be able to use the profile.
+
+## Quick start
+
+### 1. Check the host
+
+```bash
+./scripts/check-host
+```
+
+This verifies the required commands, the NVIDIA driver, and the presence of the CDI device `nvidia.com/gpu=all`.
+
+### 2. Build the image
+
+```bash
+./scripts/build
+```
+
+The default image is built for CUDA architecture `61`, which corresponds to the tested Pascal GPU.
+
+You can select a specific `llama.cpp` Git reference:
+
+```bash
+LLAMA_CPP_REF=b1234 ./scripts/build
+```
+
+For reproducible long-term use, pin a known-good commit or release rather than relying on the default branch.
+
+### 3. Run an interactive conversation
+
+```bash
+./scripts/run-cli /absolute/path/to/model.gguf
+```
+
+Example with the tested Qwen model:
+
+```bash
+./scripts/run-cli \
+  "$HOME/models/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf"
+```
+
+For split GGUF models, place every shard in the same directory. The complete model directory is mounted read-only into the container.
+
+### 4. Run a benchmark
+
+```bash
+./scripts/benchmark /absolute/path/to/model.gguf
+```
+
+### 5. Start the HTTP server
+
+```bash
+./scripts/run-server /absolute/path/to/model.gguf
+```
+
+The server listens on `http://127.0.0.1:8080` by default.
+
+```bash
+PORT=9090 ./scripts/run-server /absolute/path/to/model.gguf
+```
+
+## GTX 1060 6 GB defaults
+
+The initial profile uses deliberately conservative settings:
+
+```text
+CUDA architecture:       61
+GPU layers:               99
+Context size:             4096
+Flash Attention:          off
+Prompt batch size:        512
+Micro-batch size:         128
+```
+
+Why:
+
+- full GPU offload works with the tested 7B Q4_K_M model;
+- 4096 context remains stable with the desktop active;
+- Flash Attention did not improve Pascal performance in the tests;
+- 8192 context exhausted available VRAM in the tested desktop session.
+
+See [`profiles/nvidia/pascal/gtx-1060-6gb/`](profiles/nvidia/pascal/gtx-1060-6gb/) for the profile and measurements.
+
+## Configuration
+
+All runtime scripts load:
+
+```text
+profiles/nvidia/pascal/gtx-1060-6gb/profile.env
+```
+
+Environment variables can override profile values without editing the file:
+
+```bash
+CONTEXT_SIZE=2048 N_GPU_LAYERS=40 ./scripts/run-cli /path/to/model.gguf
+```
+
+Useful variables include:
+
+| Variable | Default | Purpose |
+|---|---:|---|
+| `IMAGE_NAME` | `localhost/legacy-gpu-llm:0.1.0` | Local container image |
+| `CUDA_ARCHITECTURES` | `61` | CUDA architecture passed to CMake |
+| `N_GPU_LAYERS` | `99` | Layers offloaded to the GPU |
+| `CONTEXT_SIZE` | `4096` | Context window |
+| `FLASH_ATTENTION` | `off` | `llama.cpp` Flash Attention setting |
+| `BATCH_SIZE` | `512` | Logical prompt batch size |
+| `UBATCH_SIZE` | `128` | Physical micro-batch size |
+| `GPU_DEVICE` | `nvidia.com/gpu=all` | CDI device name |
+| `PORT` | `8080` | Host port used by `run-server` |
+
+Additional `llama.cpp` arguments can be appended after the model path:
+
+```bash
+./scripts/run-cli /path/to/model.gguf --temp 0.3 --top-p 0.9
+```
+
+## Repository layout
+
+```text
+.
+├── Containerfile
+├── LICENSE
+├── README.md
+├── VERSION
+├── docs/
+│   ├── adding-a-profile.md
+│   └── troubleshooting.md
+├── profiles/
+│   └── nvidia/pascal/gtx-1060-6gb/
+│       ├── README.md
+│       ├── benchmarks.md
+│       └── profile.env
+└── scripts/
+    ├── benchmark
+    ├── build
+    ├── check-host
+    ├── common.sh
+    ├── run-cli
+    └── run-server
+```
+
+## Project principles
+
+1. **Measured before claimed.** A profile must distinguish tested results from expectations.
+2. **Conservative defaults.** Stable settings matter more than impressive-looking maximums.
+3. **No model redistribution.** Users provide their own GGUF files and comply with each model licence.
+4. **Backend independence over time.** Version 0.1 starts with `llama.cpp`, but the repository name and profile concept are intentionally broader.
+5. **Community profiles are labelled.** A contributed profile is not automatically maintainer-verified.
+
+## Contributing
+
+The most useful future contributions are reproducible hardware profiles with:
+
+- exact GPU and VRAM;
+- driver and runtime information;
+- build architecture;
+- model filename and quantization;
+- context size and offload settings;
+- benchmark command and output;
+- known failures or limits.
+
+Read [`docs/adding-a-profile.md`](docs/adding-a-profile.md) before proposing a new profile.
+
+## Security and privacy
+
+The scripts mount only the selected model directory and do so read-only. The server binds to `127.0.0.1` by default. Review any extra arguments and networking changes before exposing a model service beyond the local machine.
+
+## Licence
+
+Project code and documentation are licensed under the MIT License. Models, CUDA components, NVIDIA software, container base images, and `llama.cpp` remain subject to their own licences.

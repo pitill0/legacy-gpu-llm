@@ -1,0 +1,39 @@
+#!/bin/sh
+
+set -eu
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=common.sh
+. "$SCRIPT_DIR/common.sh"
+load_profile
+ensure_image
+
+[ "$#" -ge 1 ] || fail "usage: $0 /absolute/path/to/model.gguf [extra llama-server arguments]"
+MODEL=$1
+shift
+case "$MODEL" in
+    /*) ;;
+    *) MODEL=$(CDPATH= cd -- "$(dirname -- "$MODEL")" && pwd)/$(basename -- "$MODEL") ;;
+esac
+[ -f "$MODEL" ] || fail "model file not found: $MODEL"
+MODEL_DIR=$(dirname -- "$MODEL")
+MODEL_FILE=$(basename -- "$MODEL")
+PORT=${PORT:-8080}
+
+info "Starting llama-server on http://127.0.0.1:$PORT"
+
+exec podman run --rm -it \
+    --device "$GPU_DEVICE" \
+    --security-opt=label=disable \
+    --volume "$MODEL_DIR:/models:ro" \
+    --publish "127.0.0.1:$PORT:8080" \
+    --entrypoint /opt/llama.cpp/llama-server \
+    "$IMAGE_NAME" \
+    --model "/models/$MODEL_FILE" \
+    --host 0.0.0.0 \
+    --port 8080 \
+    --n-gpu-layers "$N_GPU_LAYERS" \
+    --ctx-size "$CONTEXT_SIZE" \
+    --flash-attn "$FLASH_ATTENTION" \
+    --batch-size "$BATCH_SIZE" \
+    --ubatch-size "$UBATCH_SIZE" \
+    "$@"
