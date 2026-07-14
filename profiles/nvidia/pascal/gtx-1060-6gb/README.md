@@ -16,9 +16,13 @@ This is the first reference profile for `legacy-gpu-llm`.
 | NVIDIA driver | 580.126.18 |
 | Runtime | Podman + NVIDIA CDI |
 | Backend | `llama.cpp` with CUDA |
+| `llama.cpp` revision | `657e01125aa49577a62a5531fde24cbcc007006d` |
+| `llama.cpp` build version | `10011` |
 | Desktop | Wayland/Niri active during normal tests |
 
 A graphical desktop consumed approximately 1 GB of VRAM during the tests. Results may differ in a text-only session.
+
+The repository pins the full commit above by default so the profile has a reproducible software baseline. Builds made with another `llama.cpp` revision should record that revision separately.
 
 ## Stable configuration
 

@@ -60,13 +60,19 @@ This verifies the required commands, the NVIDIA driver, and the presence of the 
 
 The default image is built for CUDA architecture `61`, which corresponds to the tested Pascal GPU.
 
-You can select a specific `llama.cpp` Git reference:
+The default build is pinned to the `llama.cpp` revision used for the reference profile:
 
-```bash
-LLAMA_CPP_REF=b1234 ./scripts/build
+```text
+657e01125aa49577a62a5531fde24cbcc007006d
 ```
 
-For reproducible long-term use, pin a known-good commit or release rather than relying on the default branch.
+A different commit or tag can still be selected explicitly:
+
+```bash
+LLAMA_CPP_REF=<commit-or-tag> ./scripts/build
+```
+
+Results obtained with another revision should not be assumed to match the published reference benchmarks.
 
 ### 3. Run an interactive conversation
 
@@ -142,6 +148,7 @@ Useful variables include:
 | Variable | Default | Purpose |
 |---|---:|---|
 | `IMAGE_NAME` | `localhost/legacy-gpu-llm:0.1.0` | Local container image |
+| `LLAMA_CPP_REF` | `657e01125aa49577a62a5531fde24cbcc007006d` | Tested `llama.cpp` revision |
 | `CUDA_ARCHITECTURES` | `61` | CUDA architecture passed to CMake |
 | `N_GPU_LAYERS` | `99` | Layers offloaded to the GPU |
 | `CONTEXT_SIZE` | `4096` | Context window |

@@ -2,6 +2,15 @@
 
 These measurements were collected with a CUDA-enabled `llama.cpp` build compiled for compute capability 6.1. They are reference observations rather than guaranteed performance figures.
 
+## Software revision
+
+```text
+llama.cpp version: 10011
+llama.cpp commit:  657e01125aa49577a62a5531fde24cbcc007006d
+```
+
+Performance and memory behaviour may change with later revisions. Results produced with another revision should record it explicitly.
+
 ## Models
 
 | Model | Quantization | Device | `pp512` | `tg128` | Observed VRAM |
