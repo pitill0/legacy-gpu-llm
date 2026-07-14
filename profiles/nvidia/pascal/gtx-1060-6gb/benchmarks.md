@@ -5,7 +5,7 @@ These measurements were collected with a CUDA-enabled `llama.cpp` build compiled
 ## Software revision
 
 ```text
-llama.cpp version: 10011
+llama.cpp version: 10001
 llama.cpp commit:  657e01125aa49577a62a5531fde24cbcc007006d
 ```
 

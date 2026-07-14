@@ -13,5 +13,5 @@ All notable changes to this project will be documented in this file.
 - Maintainer-tested NVIDIA GTX 1060 6 GB profile.
 - Podman scripts for host checks, image builds, CLI conversations, benchmarks, and the HTTP server.
 - Reference benchmarks for Qwen2.5 0.5B, 1.5B, 3B, and 7B Q4_K_M models.
-- Documentation for troubleshooting and future hardware-profile contributions.
+- Documentation for troubleshooting, complete validation, and future hardware-profile contributions.
 - Conservative defaults for a 4096-token context with Flash Attention disabled.

@@ -17,7 +17,7 @@ This is the first reference profile for `legacy-gpu-llm`.
 | Runtime | Podman + NVIDIA CDI |
 | Backend | `llama.cpp` with CUDA |
 | `llama.cpp` revision | `657e01125aa49577a62a5531fde24cbcc007006d` |
-| `llama.cpp` build version | `10011` |
+| `llama.cpp` build version | `10001` |
 | Desktop | Wayland/Niri active during normal tests |
 
 A graphical desktop consumed approximately 1 GB of VRAM during the tests. Results may differ in a text-only session.

@@ -129,6 +129,8 @@ Why:
 
 See [`profiles/nvidia/pascal/gtx-1060-6gb/`](profiles/nvidia/pascal/gtx-1060-6gb/) for the profile and measurements.
 
+To reproduce the complete maintainer validation or collect evidence for another GPU, follow [`docs/validation.md`](docs/validation.md).
+
 ## Configuration
 
 All runtime scripts load:
@@ -174,7 +176,8 @@ Additional `llama.cpp` arguments can be appended after the model path:
 ├── VERSION
 ├── docs/
 │   ├── adding-a-profile.md
-│   └── troubleshooting.md
+│   ├── troubleshooting.md
+│   └── validation.md
 ├── profiles/
 │   └── nvidia/pascal/gtx-1060-6gb/
 │       ├── README.md
