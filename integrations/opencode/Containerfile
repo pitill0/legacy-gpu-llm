@@ -1,0 +1,29 @@
+FROM docker.io/library/node:22-bookworm-slim
+
+ARG OPENCODE_VERSION=1.17.20
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        curl \
+        git \
+        ripgrep \
+    && npm install --global "opencode-ai@${OPENCODE_VERSION}" \
+    && npm cache clean --force \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /opt/opencode /workspace \
+    && chown -R node:node /opt/opencode /workspace
+
+COPY --chown=node:node opencode.json /opt/opencode/opencode.json
+COPY --chown=node:node entrypoint.sh /usr/local/bin/legacy-gpu-opencode
+
+RUN chmod 0755 /usr/local/bin/legacy-gpu-opencode
+
+USER node
+WORKDIR /workspace
+
+ENV HOME=/home/node \
+    OPENCODE_CONFIG=/opt/opencode/opencode.json \
+    LLAMA_SERVER_URL=http://127.0.0.1:8080
+
+ENTRYPOINT ["/usr/local/bin/legacy-gpu-opencode"]

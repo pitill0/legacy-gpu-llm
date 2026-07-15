@@ -107,6 +107,24 @@ The server listens on `http://127.0.0.1:8080` by default.
 PORT=9090 ./scripts/run-server /absolute/path/to/model.gguf
 ```
 
+### 6. Use the model with OpenCode
+
+Build the optional OpenCode integration and launch it with a project workspace:
+
+```bash
+./scripts/build-opencode
+./scripts/run-opencode \
+  /absolute/path/to/model.gguf \
+  /absolute/path/to/project
+```
+
+This creates a private Podman pod containing the existing GPU-enabled
+`llama-server` container and a separate OpenCode container. The model API is
+shared only inside the pod and is not published on a host port.
+
+See [`integrations/opencode/`](integrations/opencode/) for architecture,
+security boundaries, configuration, and initial validation tasks.
+
 ## GTX 1060 6 GB defaults
 
 The initial profile uses deliberately conservative settings:
@@ -174,6 +192,12 @@ Additional `llama.cpp` arguments can be appended after the model path:
 ├── LICENSE
 ├── README.md
 ├── VERSION
+├── integrations/
+│   └── opencode/
+│       ├── Containerfile
+│       ├── README.md
+│       ├── entrypoint.sh
+│       └── opencode.json
 ├── docs/
 │   ├── adding-a-profile.md
 │   ├── troubleshooting.md
@@ -186,9 +210,11 @@ Additional `llama.cpp` arguments can be appended after the model path:
 └── scripts/
     ├── benchmark
     ├── build
+    ├── build-opencode
     ├── check-host
     ├── common.sh
     ├── run-cli
+    ├── run-opencode
     └── run-server
 ```
 
@@ -216,7 +242,7 @@ Read [`docs/adding-a-profile.md`](docs/adding-a-profile.md) before proposing a n
 
 ## Security and privacy
 
-The scripts mount only the selected model directory and do so read-only. The server binds to `127.0.0.1` by default. Review any extra arguments and networking changes before exposing a model service beyond the local machine.
+The inference scripts mount only the selected model directory and do so read-only. The server binds to `127.0.0.1` by default. The optional OpenCode integration additionally mounts one explicitly selected workspace read-write, keeps the model API inside a private pod, and asks before shell commands or edits. Review any mounted workspace, extra arguments, and networking changes before running an agent or exposing a model service beyond the local machine.
 
 ## Licence
 

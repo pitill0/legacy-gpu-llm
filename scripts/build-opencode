@@ -1,0 +1,19 @@
+#!/bin/sh
+
+set -eu
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=common.sh
+. "$SCRIPT_DIR/common.sh"
+
+require_command podman
+
+OPENCODE_VERSION=${OPENCODE_VERSION:-1.17.20}
+OPENCODE_IMAGE_NAME=${OPENCODE_IMAGE_NAME:-localhost/legacy-gpu-opencode:$OPENCODE_VERSION}
+
+info "Building OpenCode $OPENCODE_VERSION as $OPENCODE_IMAGE_NAME"
+
+exec podman build \
+    --file "$PROJECT_ROOT/integrations/opencode/Containerfile" \
+    --build-arg "OPENCODE_VERSION=$OPENCODE_VERSION" \
+    --tag "$OPENCODE_IMAGE_NAME" \
+    "$PROJECT_ROOT/integrations/opencode"

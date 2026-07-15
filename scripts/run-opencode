@@ -1,0 +1,96 @@
+#!/bin/sh
+
+set -eu
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=common.sh
+. "$SCRIPT_DIR/common.sh"
+load_profile
+ensure_image
+
+[ "$#" -ge 2 ] || fail "usage: $0 /absolute/path/to/model.gguf /absolute/path/to/workspace [OpenCode arguments]"
+
+MODEL=$1
+WORKSPACE=$2
+shift 2
+
+case "$MODEL" in
+/*) ;;
+*) MODEL=$(CDPATH= cd -- "$(dirname -- "$MODEL")" && pwd)/$(basename -- "$MODEL") ;;
+esac
+[ -f "$MODEL" ] || fail "model file not found: $MODEL"
+MODEL_DIR=$(dirname -- "$MODEL")
+MODEL_FILE=$(basename -- "$MODEL")
+
+case "$WORKSPACE" in
+/*) ;;
+*) WORKSPACE=$(CDPATH= cd -- "$WORKSPACE" && pwd) ;;
+esac
+[ -d "$WORKSPACE" ] || fail "workspace directory not found: $WORKSPACE"
+
+OPENCODE_VERSION=${OPENCODE_VERSION:-1.17.20}
+OPENCODE_IMAGE_NAME=${OPENCODE_IMAGE_NAME:-localhost/legacy-gpu-opencode:$OPENCODE_VERSION}
+OPENCODE_MODEL_ID=${OPENCODE_MODEL_ID:-qwen2.5-7b-instruct}
+OPENCODE_CONTEXT_SIZE=${OPENCODE_CONTEXT_SIZE:-12288}
+OPENCODE_N_GPU_LAYERS=${OPENCODE_N_GPU_LAYERS:-24}
+LLAMA_SERVER_WAIT_SECONDS=${LLAMA_SERVER_WAIT_SECONDS:-120}
+KEEP_POD=${KEEP_POD:-0}
+
+podman image exists "$OPENCODE_IMAGE_NAME" ||
+  fail "OpenCode image not found: $OPENCODE_IMAGE_NAME (run ./scripts/build-opencode first)"
+
+case "$KEEP_POD" in
+0 | 1) ;;
+*) fail "KEEP_POD must be 0 or 1" ;;
+esac
+
+RUN_ID=$$
+POD_NAME=legacy-gpu-opencode-$RUN_ID
+SERVER_NAME=$POD_NAME-llama-server
+AGENT_NAME=$POD_NAME-agent
+
+cleanup() {
+  status=$?
+  trap - EXIT INT TERM HUP
+
+  if [ "$KEEP_POD" = 1 ]; then
+    info "Keeping pod $POD_NAME"
+  else
+    podman pod rm --force "$POD_NAME" >/dev/null 2>&1 || true
+  fi
+
+  exit "$status"
+}
+trap cleanup EXIT INT TERM HUP
+
+info "Creating private pod $POD_NAME"
+podman pod create --name "$POD_NAME" >/dev/null
+
+info "Starting llama-server with model alias $OPENCODE_MODEL_ID"
+podman run --detach \
+  --name "$SERVER_NAME" \
+  --pod "$POD_NAME" \
+  --device "$GPU_DEVICE" \
+  --security-opt=label=disable \
+  --volume "$MODEL_DIR:/models:ro" \
+  --entrypoint /opt/llama.cpp/llama-server \
+  "$IMAGE_NAME" \
+  --model "/models/$MODEL_FILE" \
+  --alias "$OPENCODE_MODEL_ID" \
+  --host 127.0.0.1 \
+  --port 8080 \
+  --n-gpu-layers "$OPENCODE_N_GPU_LAYERS" \
+  --ctx-size "$OPENCODE_CONTEXT_SIZE" \
+  --flash-attn "$FLASH_ATTENTION" \
+  --batch-size "$BATCH_SIZE" \
+  --ubatch-size "$UBATCH_SIZE" >/dev/null
+
+info "Starting OpenCode in $WORKSPACE"
+podman run --rm -it \
+  --name "$AGENT_NAME" \
+  --pod "$POD_NAME" \
+  --security-opt=label=disable \
+  --volume "$WORKSPACE:/workspace:rw" \
+  --workdir /workspace \
+  --env "LLAMA_SERVER_WAIT_SECONDS=$LLAMA_SERVER_WAIT_SECONDS" \
+  "$OPENCODE_IMAGE_NAME" \
+  "$@"
