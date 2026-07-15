@@ -1,0 +1,23 @@
+FROM python:3.12-slim
+
+ARG AIDER_VERSION=0.86.2
+
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+       curl \
+       git \
+    && python -m pip install --no-cache-dir "aider-chat==${AIDER_VERSION}" \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY entrypoint.sh /usr/local/bin/aider-entrypoint
+RUN chmod 0755 /usr/local/bin/aider-entrypoint
+
+WORKDIR /workspace
+
+ENV HOME=/tmp/aider-home \
+    AIDER_ANALYTICS=false \
+    AIDER_CHECK_UPDATE=false \
+    AIDER_SHOW_RELEASE_NOTES=false
+
+ENTRYPOINT ["/usr/local/bin/aider-entrypoint"]

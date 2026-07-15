@@ -1,0 +1,19 @@
+#!/bin/sh
+
+set -eu
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=common.sh
+. "$SCRIPT_DIR/common.sh"
+
+require_command podman
+
+AIDER_VERSION=${AIDER_VERSION:-0.86.2}
+AIDER_IMAGE_NAME=${AIDER_IMAGE_NAME:-localhost/legacy-gpu-aider:$AIDER_VERSION}
+
+info "Building Aider $AIDER_VERSION as $AIDER_IMAGE_NAME"
+
+exec podman build \
+  --file "$PROJECT_ROOT/integrations/aider/Containerfile" \
+  --build-arg "AIDER_VERSION=$AIDER_VERSION" \
+  --tag "$AIDER_IMAGE_NAME" \
+  "$PROJECT_ROOT/integrations/aider"
