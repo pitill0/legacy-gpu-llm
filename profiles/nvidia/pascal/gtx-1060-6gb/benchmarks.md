@@ -25,6 +25,50 @@ Performance and memory behaviour may change with later revisions. Results produc
 
 The 7B model size reported by `llama-bench` was 4.36 GiB with 7.62 billion parameters.
 
+## Ornith 1.0 9B interactive validation
+
+The official GGUF model `deepreinforce-ai/Ornith-1.0-9B-GGUF` was tested using `ornith-1.0-9b-Q4_K_M.gguf`, approximately 5.63 GB.
+
+Unlike the Qwen measurements above, these values were collected from interactive `llama-cli` sessions rather than `llama-bench`. Prompt-processing results therefore depend on the exact prompt and accumulated chat history and should not be compared directly with `pp512`.
+
+Tested configurations:
+
+| GPU layers | Context | Batch / micro-batch | Prompt processing | Generation | `llama-cli` VRAM |
+|---:|---:|---:|---:|---:|---:|
+| 0 | 2048 | 128 / 64 | ~13.6-13.8 t/s | ~4.4-4.7 t/s | N/A |
+| 16 | 4096 | 128 / 64 | up to ~85.9 t/s | ~7.8 t/s | 2944 MiB |
+| 24 | 4096 | 128 / 64 | ~84.6-158.4 t/s | ~10.0-10.2 t/s | 3974 MiB |
+
+All tested configurations used:
+
+```text
+FLASH_ATTENTION=off
+```
+
+The 24-layer command was:
+
+```bash
+N_GPU_LAYERS=24 \
+CONTEXT_SIZE=4096 \
+BATCH_SIZE=128 \
+UBATCH_SIZE=64 \
+FLASH_ATTENTION=off \
+./scripts/run-cli /path/to/ornith-1.0-9b-Q4_K_M.gguf
+```
+
+Observed behaviour:
+
+- the model loaded successfully with the pinned `llama.cpp` revision;
+- CPU-only execution and partial CUDA offload both worked;
+- 4096-token context was stable with 16 and 24 GPU layers;
+- 24 layers improved generation throughput by roughly 30 percent over 16 layers;
+- coding responses were generally useful, but exact constraints were not always followed on the first attempt;
+- an explicit review prompt corrected functional errors and produced a passing five-test suite;
+- visible reasoning can consume substantial context;
+- compatibility with the optional Aider integration has not yet been validated.
+
+The reported process VRAM does not include memory used by the desktop or other GPU processes. The 24-layer configuration is recorded as a stable experimental profile, not as a replacement for the conservative Qwen2.5 7B defaults.
+
 ## Flash Attention comparison
 
 Qwen2.5 7B Instruct Q4_K_M:
