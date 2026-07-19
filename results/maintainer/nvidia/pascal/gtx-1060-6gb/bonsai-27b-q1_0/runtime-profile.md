@@ -106,3 +106,7 @@ These were invocation limitations, not runtime compatibility failures.
 - Sanitized device and memory evidence: Retained locally
 - Raw evidence retained privately: Yes
 - Missing evidence: Kernel version, exact source revision, exact file size, load time, explicit offload count, direct CPU-fallback exclusion, repeated requests, OOM boundary, and controlled benchmark
+
+## Related evidence
+
+- [Controlled benchmark](benchmark.md)

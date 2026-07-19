@@ -138,6 +138,27 @@ These throughput values are interactive observations, not a controlled `llama-be
 See the normalized runtime profile in
 [`runtime-profile.md`](../../results/maintainer/nvidia/pascal/gtx-1060-6gb/bonsai-27b-q1_0/runtime-profile.md).
 
+## Controlled benchmark
+
+The initial controlled `llama-bench` run completed successfully on 2026-07-19
+with the desktop active and five repetitions per workload.
+
+| Test | Result |
+|---|---:|
+| `pp512` | 111.48 ± 0.45 tokens/s |
+| `tg128` | 9.50 ± 0.16 tokens/s |
+
+The benchmark used CUDA, 99 GPU layers, Flash Attention off, context 2048,
+batch 128, and micro-batch 64. Peak observed total GPU memory use was 5540 MiB,
+leaving a minimum of 526 MiB free. The maximum observed temperature was 78 °C.
+
+This is controlled benchmark evidence, not a capability or quality assessment.
+Evidence maturity remains `Experimental` until the result is reproduced in a
+separate session.
+
+See
+[`benchmark.md`](../../results/maintainer/nvidia/pascal/gtx-1060-6gb/bonsai-27b-q1_0/benchmark.md).
+
 ## Diagnostic overrides
 
 Change one variable at a time and record every failed configuration.
