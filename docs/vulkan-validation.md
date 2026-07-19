@@ -187,5 +187,66 @@ Phase 1 passes when:
 - `llama-bench --help` succeeds;
 - the complete output is retained in `container-vulkan.txt`.
 
-After Phase 1 passes, the next change may add a small-model smoke test. A
-controlled benchmark must remain a separate step.
+Phase 1 passed on the maintainer GTX 1060 6 GB. The following smoke test and
+controlled benchmark provide the first model-level Vulkan validation while
+remaining separate from the discovery check.
+
+<!-- vulkan-qwen25-reference-result -->
+
+## Qwen2.5 7B smoke test and benchmark
+
+The Vulkan container was validated with:
+
+- GPU: NVIDIA GeForce GTX 1060 6 GB;
+- driver: 580.126.18;
+- backend: `llama.cpp` Vulkan;
+- pinned `llama.cpp` revision:
+  `657e01125aa49577a62a5531fde24cbcc007006d`;
+- model: Qwen2.5 7B Instruct;
+- quantization: Q4_K_M;
+- split GGUF: two shards;
+- requested GPU layers: 99;
+- Flash Attention: off;
+- prompt batch size: 128;
+- micro-batch size: 64;
+- benchmark repetitions: 3.
+
+Run the reproducible benchmark with:
+
+```bash
+./scripts/benchmark-vulkan \
+  /absolute/path/to/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf
+```
+
+Every shard of a split GGUF must remain in the same directory. The script
+mounts that directory read-only and checks that the final shard exists before
+starting the container.
+
+### Maintainer result
+
+The reference run detected the GTX 1060 as `Vulkan0` with 5260 MiB free before
+model loading.
+
+Model placement:
+
+```text
+offloaded 29/29 layers to GPU
+CPU_Mapped model buffer size = 292.36 MiB
+Vulkan0 model buffer size = 4168.09 MiB
+Vulkan0 KV buffer size = 28.00 MiB
+Vulkan0 compute buffer size = 38.00 MiB
+```
+
+Measured performance:
+
+```text
+pp512: 151.15 ± 1.57 tokens/s
+tg128:  29.83 ± 0.02 tokens/s
+```
+
+A separate short generation test produced approximately 28.6 tokens/s, which
+is consistent with the controlled `tg128` benchmark.
+
+These measurements describe this exact maintainer-tested configuration. They
+must not be assumed to represent other GPUs, drivers, `llama.cpp` revisions,
+models, quantizations, or desktop VRAM conditions.

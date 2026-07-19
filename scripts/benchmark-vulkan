@@ -1,0 +1,109 @@
+#!/bin/sh
+
+set -eu
+
+IMAGE_NAME=${IMAGE_NAME:-localhost/legacy-gpu-llm:vulkan}
+GPU_DEVICE=${GPU_DEVICE:-nvidia.com/gpu=all}
+N_GPU_LAYERS=${N_GPU_LAYERS:-99}
+BATCH_SIZE=${BATCH_SIZE:-128}
+UBATCH_SIZE=${UBATCH_SIZE:-64}
+FLASH_ATTENTION=${FLASH_ATTENTION:-off}
+THREADS=${THREADS:-4}
+N_PROMPT=${N_PROMPT:-512}
+N_GEN=${N_GEN:-128}
+REPETITIONS=${REPETITIONS:-3}
+OUTPUT_DIR=${OUTPUT_DIR:-vulkan-result}
+
+fail() {
+  printf 'error: %s\n' "$*" >&2
+  exit 1
+}
+
+[ "$#" -ge 1 ] || fail \
+  "usage: $0 /absolute/path/to/model.gguf [extra llama-bench arguments]"
+
+command -v podman >/dev/null 2>&1 ||
+  fail "required command not found: podman"
+
+podman image exists "$IMAGE_NAME" ||
+  fail "container image not found: $IMAGE_NAME (run ./scripts/build-vulkan first)"
+
+MODEL=$1
+shift
+
+case "$MODEL" in
+/*) ;;
+*)
+  MODEL=$(CDPATH= cd -- "$(dirname -- "$MODEL")" && pwd)/$(basename -- "$MODEL")
+  ;;
+esac
+
+[ -f "$MODEL" ] || fail "model file not found: $MODEL"
+
+MODEL_DIR=$(dirname -- "$MODEL")
+MODEL_FILE=$(basename -- "$MODEL")
+
+mkdir -p "$OUTPUT_DIR"
+
+case "$MODEL_FILE" in
+*-00001-of-*.gguf)
+  SPLIT_SUFFIX=${MODEL_FILE#*-00001-of-}
+  SPLIT_COUNT=${SPLIT_SUFFIX%.gguf}
+  LAST_SHARD=$(printf '%s' "$MODEL_FILE" |
+    sed "s/-00001-of-${SPLIT_COUNT}\.gguf$/-${SPLIT_COUNT}-of-${SPLIT_COUNT}.gguf/")
+
+  [ -f "$MODEL_DIR/$LAST_SHARD" ] ||
+    fail "split GGUF is incomplete; expected shard: $MODEL_DIR/$LAST_SHARD"
+  ;;
+esac
+
+TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ)
+LOG_FILE="$OUTPUT_DIR/vulkan-benchmark-$TIMESTAMP.txt"
+
+printf '%s\n' \
+  "Vulkan benchmark" \
+  "Image: $IMAGE_NAME" \
+  "Model: $MODEL" \
+  "CDI device: $GPU_DEVICE" \
+  "GPU layers: $N_GPU_LAYERS" \
+  "Prompt tokens: $N_PROMPT" \
+  "Generation tokens: $N_GEN" \
+  "Batch: $BATCH_SIZE" \
+  "Micro-batch: $UBATCH_SIZE" \
+  "Flash Attention: $FLASH_ATTENTION" \
+  "Threads: $THREADS" \
+  "Repetitions: $REPETITIONS" \
+  "Log: $LOG_FILE" \
+  ""
+
+podman run --rm \
+  --device "$GPU_DEVICE" \
+  --security-opt=label=disable \
+  --env NVIDIA_DRIVER_CAPABILITIES=graphics,utility \
+  --volume "$MODEL_DIR:/models:ro" \
+  --entrypoint /opt/llama.cpp/llama-bench \
+  "$IMAGE_NAME" \
+  --model "/models/$MODEL_FILE" \
+  --n-gpu-layers "$N_GPU_LAYERS" \
+  --batch-size "$BATCH_SIZE" \
+  --ubatch-size "$UBATCH_SIZE" \
+  --flash-attn "$FLASH_ATTENTION" \
+  --threads "$THREADS" \
+  --n-prompt "$N_PROMPT" \
+  --n-gen "$N_GEN" \
+  --repetitions "$REPETITIONS" \
+  --verbose \
+  "$@" \
+  2>&1 | tee "$LOG_FILE"
+
+grep -q 'offloaded [0-9][0-9]*/[0-9][0-9]* layers to GPU' "$LOG_FILE" ||
+  fail "benchmark completed without explicit GPU offload evidence"
+
+grep -q "pp$N_PROMPT" "$LOG_FILE" ||
+  printf 'warning: expected pp%s benchmark row was not found\n' "$N_PROMPT" >&2
+
+grep -q "tg$N_GEN" "$LOG_FILE" ||
+  printf 'warning: expected tg%s benchmark row was not found\n' "$N_GEN" >&2
+
+printf '\nVulkan benchmark completed.\n'
+printf 'Results saved to %s\n' "$LOG_FILE"

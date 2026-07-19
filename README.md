@@ -95,6 +95,18 @@ For split GGUF models, place every shard in the same directory. The complete mod
 ./scripts/benchmark /absolute/path/to/model.gguf
 ```
 
+<!-- vulkan-benchmark-quickstart -->
+
+For the experimental Vulkan image:
+
+```bash
+./scripts/benchmark-vulkan /absolute/path/to/model.gguf
+```
+
+The Vulkan benchmark uses the separately built
+`localhost/legacy-gpu-llm:vulkan` image and stores timestamped logs under
+`vulkan-result/`.
+
 ### 5. Start the HTTP server
 
 ```bash
