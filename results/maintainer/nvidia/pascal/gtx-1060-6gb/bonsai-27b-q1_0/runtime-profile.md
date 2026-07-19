@@ -80,11 +80,11 @@ sudo ./scripts/smoke-bonsai-27b   "$HOME/models/bonsai-27b/Bonsai-27B-Q1_0.gguf"
 - Short generation: Pass
 - UTF-8 generation: Pass
 - Repeated cold starts: Pass, 5/5 independent runs
-- Repeated requests in one persistent session: Not tested
+- Repeated requests in one persistent session: Pass, 5/5 requests
 - OOM boundary: Not established
 - Backend warnings: None observed
 - Crash or restart: None observed
-- Accidental CPU fallback: Not directly established
+- Accidental CPU fallback: Not directly established; CUDA backend and 99 GPU layers were reported throughout the validated server session
 
 ## Failed configurations
 
@@ -147,6 +147,56 @@ with status `0`, and released enough resources for the next run. This validates
 repeated cold starts and repeated short generations. It does not establish
 long-lived server-session stability, sustained multi-turn use, or concurrent
 request handling.
+
+## Persistent server-session validation
+
+A single `llama-server` process loaded the model once and served five
+consecutive requests with one slot and context 4096.
+
+| Request | Prompt processing | Generation | Decoded tokens | Context truncated |
+|---:|---:|---:|---:|---:|
+| 1 | 53.90 tokens/s | 9.73 tokens/s | 128 | No |
+| 2 | 52.86 tokens/s | 9.72 tokens/s | 128 | No |
+| 3 | 53.63 tokens/s | 9.67 tokens/s | 104 | No |
+| 4 | 52.29 tokens/s | 9.62 tokens/s | 128 | No |
+| 5 | 53.15 tokens/s | 9.68 tokens/s | 101 | No |
+
+Summary:
+
+- successful requests: 5/5;
+- mean prompt-processing throughput: 53.17 tokens/s;
+- generation range: 9.62–9.73 tokens/s;
+- one model load and one persistent server process;
+- one slot released successfully after every request;
+- LCP-based slot reuse observed between requests;
+- context truncation: not observed;
+- OOM, CUDA error, slot blockage, crash, or restart: not observed.
+
+Telemetry during the persistent session:
+
+- samples: 178;
+- observation duration: approximately 90.28 seconds;
+- maximum observed total GPU memory use: 5480 MiB;
+- minimum observed free GPU memory: 586 MiB;
+- median total GPU memory use: 5438.5 MiB;
+- mean GPU utilization: 58.03%;
+- median GPU utilization: 99%;
+- maximum GPU utilization: 100%;
+- maximum temperature: 74 °C;
+- maximum observed power draw: 112.01 W.
+
+The server emitted a warning that automatic parameter fitting was skipped
+because `n_gpu_layers` had already been set explicitly to 99. Model loading and
+request processing continued successfully, so this is recorded as a
+non-fatal auto-fit warning rather than a runtime failure.
+
+The chat template also suggested `--reasoning-preserve`. Reasoning was disabled
+intentionally for this profile, so that option was not required for the
+validated workload.
+
+This validates repeated requests in one persistent single-slot server process.
+It does not establish concurrent request handling, multi-user operation,
+long-duration uptime, or sustained multi-turn conversation growth.
 
 ## Assessment
 

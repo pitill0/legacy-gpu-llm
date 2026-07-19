@@ -197,6 +197,26 @@ This validates repeated model loading and short generation in independent
 containers. It is not evidence of long-lived server-session or concurrent
 request stability.
 
+## Persistent server session
+
+A single `llama-server` process successfully handled five consecutive requests
+with context 4096 and one slot.
+
+- successful requests: 5/5;
+- generation range: 9.62–9.73 tokens/s;
+- context truncation: not observed;
+- slot release after every request: pass;
+- OOM, CUDA error, crash, restart, or slot blockage: none observed;
+- maximum observed total GPU memory use: 5480 MiB;
+- minimum observed free GPU memory: 586 MiB.
+
+The server warning about parameter auto-fit was non-fatal: explicit
+`n_gpu_layers=99` prevented automatic adjustment, but the model loaded and all
+requests completed normally.
+
+This validates a persistent single-slot session. Concurrency, multi-user load,
+and long-duration uptime remain untested.
+
 ## Diagnostic overrides
 
 Change one variable at a time and record every failed configuration.
