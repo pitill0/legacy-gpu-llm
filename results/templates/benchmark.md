@@ -6,8 +6,9 @@
 - Additional evidence categories: <categories or Not applicable>
 - Contributor: <name or handle>
 - Date: <YYYY-MM-DD>
-- Repository commit: `<commit>`
-- Project version: `<version>`
+- Repository commit: `<commit or Not applicable when repository code was not used>`
+- Project version: `<version or Not applicable>`
+- Repository workflow used: <yes/no and explanation>
 
 ## Hardware and host
 
@@ -29,7 +30,8 @@
 - Selected device: <device>
 - Device-selection evidence: <log, command, or attachment>
 - CPU fallback evidence: <how fallback was excluded or observed>
-- `llama.cpp` revision: `<revision>`
+- Runtime source: <repository, release, package, or existing build>
+- `llama.cpp` revision: `<full revision or Not recorded>`
 - `llama.cpp` build: `<build>`
 
 ## Model
@@ -50,19 +52,20 @@
 
 ## Benchmark configuration
 
-- Exact command:
+- Exact command or commands:
 
-```bash
-<command>
+```text
+<command for each configuration>
 ```
 
-- Context: <tokens>
+- Command executions: <count per command>
+- Tool repetitions per workload: <count>
+- Context: <tokens or Not applicable>
 - GPU layers or offload: <value>
 - Flash Attention: <on/off/Not applicable>
 - Batch / micro-batch: <values>
 - Prompt-processing workload: <for example pp512>
 - Generation workload: <for example tg128>
-- Repetitions: <count>
 - Competing GPU load: <description or Not recorded>
 
 ## Results

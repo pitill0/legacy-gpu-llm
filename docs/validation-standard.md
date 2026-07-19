@@ -139,9 +139,10 @@ normally with `llama-bench`.
 
 Record:
 
-- exact command;
-- repository revision and project version;
-- `llama.cpp` revision and build;
+- exact command or commands and execution count;
+- repository revision and project version, or an explicit `Not applicable`
+  when repository code was not used;
+- runtime source, `llama.cpp` revision, and build;
 - backend and selected device;
 - GPU, VRAM, host OS, and driver;
 - model identity, hashes, quantization, and architecture;
