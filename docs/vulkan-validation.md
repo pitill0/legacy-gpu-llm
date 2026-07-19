@@ -258,3 +258,40 @@ is consistent with the controlled `tg128` benchmark.
 These measurements describe this exact maintainer-tested configuration. They
 must not be assumed to represent other GPUs, drivers, `llama.cpp` revisions,
 models, quantizations, or desktop VRAM conditions.
+
+<!-- vulkan-runtime-profiles -->
+
+## Runtime profiles and contributor evidence
+
+The Vulkan image is shared across vendors. Device passthrough is selected at
+runtime through profiles under `profiles/vulkan/`.
+
+The default remains the maintainer-tested NVIDIA CDI path:
+
+```bash
+./scripts/check-vulkan-container
+./scripts/benchmark-vulkan /absolute/path/to/model.gguf
+```
+
+The candidate Mesa/DRI path is selected explicitly:
+
+```bash
+VULKAN_RUNTIME=mesa-dri ./scripts/check-vulkan-container
+```
+
+For rootless Podman, the Mesa profile preserves supplementary groups with
+`--group-add keep-groups` and passes `/dev/dri` into the container. This path is
+not considered supported until real AMD or Intel contributor evidence has been
+reviewed.
+
+A contributor can collect host-only evidence without building the image:
+
+```bash
+./scripts/check-host-vulkan
+./scripts/collect-vulkan-result
+```
+
+After container discovery or benchmarking, running the collector again includes
+the additional recognized logs. The resulting archive contains metadata and
+evidence files only; model files are never included. Contributors must still
+review the archive before sharing it.

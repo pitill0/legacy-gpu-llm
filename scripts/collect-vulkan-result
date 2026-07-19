@@ -1,0 +1,77 @@
+#!/bin/sh
+
+set -eu
+
+OUTPUT_DIR=${1:-vulkan-result}
+ARCHIVE=${2:-}
+TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ)
+
+[ -d "$OUTPUT_DIR" ] || {
+    printf 'error: evidence directory not found: %s\n' "$OUTPUT_DIR" >&2
+    exit 1
+}
+
+if [ -z "$ARCHIVE" ]; then
+    ARCHIVE="$OUTPUT_DIR/vulkan-evidence-$TIMESTAMP.tar.gz"
+fi
+
+ARCHIVE_DIR=$(dirname -- "$ARCHIVE")
+if [ ! -w "$ARCHIVE_DIR" ]; then
+    FALLBACK_ARCHIVE="./vulkan-evidence-$TIMESTAMP.tar.gz"
+    printf 'warning: archive directory is not writable: %s\n' "$ARCHIVE_DIR" >&2
+    printf '         writing bundle to %s instead\n' "$FALLBACK_ARCHIVE" >&2
+    ARCHIVE=$FALLBACK_ARCHIVE
+    ARCHIVE_DIR=.
+fi
+
+STAGING=$(mktemp -d "${TMPDIR:-/tmp}/legacy-gpu-llm-vulkan.XXXXXX")
+trap 'rm -rf "$STAGING"' EXIT HUP INT TERM
+
+mkdir -p "$STAGING/evidence"
+
+for file in \
+    host.txt \
+    vulkan-device.txt \
+    container-vulkan.txt
+do
+    [ ! -f "$OUTPUT_DIR/$file" ] ||
+        cp "$OUTPUT_DIR/$file" "$STAGING/evidence/$file"
+done
+
+for file in "$OUTPUT_DIR"/vulkan-benchmark-*.txt; do
+    [ -f "$file" ] || continue
+    cp "$file" "$STAGING/evidence/"
+done
+
+if ! find "$STAGING/evidence" -type f -print -quit | grep -q .; then
+    printf 'error: no recognized Vulkan evidence files found in %s\n' "$OUTPUT_DIR" >&2
+    exit 1
+fi
+
+{
+    printf 'legacy-gpu-llm Vulkan evidence bundle\n'
+    printf 'Created (UTC): %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    printf 'Runtime profile: %s\n' "${VULKAN_RUNTIME:-not-recorded}"
+    printf 'Archive contents:\n'
+    for file in "$STAGING"/evidence/*; do
+        [ -f "$file" ] || continue
+        printf '  %s\n' "$(basename -- "$file")"
+    done
+
+    if command -v git >/dev/null 2>&1 &&
+       git rev-parse --show-toplevel >/dev/null 2>&1; then
+        printf 'Repository commit: %s\n' "$(git rev-parse HEAD)"
+        printf 'Repository dirty: '
+        if git diff --quiet && git diff --cached --quiet; then
+            printf 'no\n'
+        else
+            printf 'yes\n'
+        fi
+    fi
+} >"$STAGING/metadata.txt"
+
+mkdir -p "$ARCHIVE_DIR"
+tar -C "$STAGING" -czf "$ARCHIVE" metadata.txt evidence
+
+printf 'Vulkan evidence bundle created:\n  %s\n' "$ARCHIVE"
+printf 'Review its contents before sharing.\n'
