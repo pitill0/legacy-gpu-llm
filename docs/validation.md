@@ -2,6 +2,11 @@
 
 This guide verifies that a `legacy-gpu-llm` image can be built reproducibly, receives the NVIDIA GPU through CDI, runs the reference benchmark and CLI, serves the HTTP API, and preserves the expected read-only and localhost-only boundaries.
 
+This is the backend- and profile-specific procedure for the GTX 1060 6 GB
+CUDA reference environment. Use
+[`validation-standard.md`](validation-standard.md) for the universal evidence
+categories, model metadata, result maturity, and contribution rules.
+
 The commands below match the maintainer validation performed for version `0.1.0` on an NVIDIA GeForce GTX 1060 6 GB. They can also be used as a structured evidence-collection template for another NVIDIA GPU or a future profile update.
 
 ## Validation status labels

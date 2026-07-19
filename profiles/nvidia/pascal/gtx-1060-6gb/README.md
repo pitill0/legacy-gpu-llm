@@ -70,6 +70,8 @@ Ornith 1.0 9B Q4_K_M was also validated with partial GPU offload. Using 24 GPU l
 
 It produced promising coding responses and corrected its own functional and test-suite errors when given an explicit review prompt. Exact instruction following was inconsistent on first attempts, and its visible reasoning can consume substantial context.
 
-Ornith is therefore recorded as an experimental coding model rather than the default recommendation. Compatibility with the optional Aider integration has not yet been validated.
+Ornith is therefore recorded as an experimental coding model rather than the
+default recommendation. The optional Aider integration was validated
+separately and assessed as functional with limitations.
 
 See [`benchmarks.md`](benchmarks.md) for measured results.

@@ -65,7 +65,9 @@ Observed behaviour:
 - coding responses were generally useful, but exact constraints were not always followed on the first attempt;
 - an explicit review prompt corrected functional errors and produced a passing five-test suite;
 - visible reasoning can consume substantial context;
-- compatibility with the optional Aider integration has not yet been validated.
+- the optional Aider integration completed a focused coding task with
+  limitations; see [`integrations/aider/README.md`](../../../../integrations/aider/README.md)
+  for the workflow evidence.
 
 The reported process VRAM does not include memory used by the desktop or other GPU processes. The 24-layer configuration is recorded as a stable experimental profile, not as a replacement for the conservative Qwen2.5 7B defaults.
 

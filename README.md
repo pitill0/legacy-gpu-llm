@@ -166,7 +166,9 @@ Why:
 
 See [`profiles/nvidia/pascal/gtx-1060-6gb/`](profiles/nvidia/pascal/gtx-1060-6gb/) for the profile and measurements.
 
-To reproduce the complete maintainer validation or collect evidence for another GPU, follow [`docs/validation.md`](docs/validation.md).
+Read [`docs/validation-standard.md`](docs/validation-standard.md) for the
+project-wide evidence categories and metadata. To reproduce the complete
+GTX 1060/CUDA procedure, follow [`docs/validation.md`](docs/validation.md).
 
 ## Configuration
 
@@ -222,6 +224,7 @@ Additional `llama.cpp` arguments can be appended after the model path:
 │       ├── entrypoint.sh
 │       └── opencode.json
 ├── docs/
+│   ├── validation-standard.md
 │   ├── adding-a-profile.md
 │   ├── troubleshooting.md
 │   └── validation.md
@@ -263,7 +266,9 @@ The most useful future contributions are reproducible hardware profiles with:
 - benchmark command and output;
 - known failures or limits.
 
-Read [`docs/adding-a-profile.md`](docs/adding-a-profile.md) before proposing a new profile.
+Read [`docs/validation-standard.md`](docs/validation-standard.md) before
+submitting results and [`docs/adding-a-profile.md`](docs/adding-a-profile.md)
+before proposing a new profile.
 
 ## Security and privacy
 
