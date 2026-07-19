@@ -26,7 +26,9 @@ The project aims to collect:
 | Hardware | Backend | Runtime | Status |
 |---|---|---|---|
 | NVIDIA GTX 1060 6 GB | `llama.cpp` CUDA | Podman + NVIDIA CDI | Maintainer tested |
+| NVIDIA GTX 1060 6 GB | `llama.cpp` Vulkan | Podman + NVIDIA CDI | Maintainer tested |
 | Other NVIDIA Pascal GPUs | `llama.cpp` CUDA | Podman + NVIDIA CDI | Unverified |
+| Other Vulkan-capable GPUs | `llama.cpp` Vulkan | Backend-specific runtime | Unverified |
 | AMD / Intel GPUs | Not defined yet | Not defined yet | Not supported yet |
 
 ## Tested host
@@ -203,10 +205,13 @@ separate.
 
 ## Vulkan validation
 
-A contributor-oriented Vulkan validation track is being developed separately
-from the maintained CUDA profile. The initial phase records host Vulkan device,
-driver, ICD, and container-runtime evidence before defining backend-specific
-container passthrough.
+The NVIDIA Vulkan path has been validated separately from the maintained CUDA
+profile on the maintainer GTX 1060 6 GB. The pinned container build detects the
+GPU through NVIDIA CDI, loads the split Qwen2.5 7B Instruct Q4_K_M model with
+full `29/29` GPU offload, and provides a reproducible `llama-bench` workflow.
+
+This result does not establish AMD, Intel, Mesa, or other NVIDIA hardware
+support. Those paths remain contributor-validation targets.
 
 See [`docs/vulkan-validation.md`](docs/vulkan-validation.md).
 
@@ -250,6 +255,7 @@ Additional `llama.cpp` arguments can be appended after the model path:
 ```text
 .
 ├── Containerfile
+├── Containerfile.vulkan
 ├── LICENSE
 ├── README.md
 ├── VERSION
@@ -267,7 +273,8 @@ Additional `llama.cpp` arguments can be appended after the model path:
 │   ├── validation-standard.md
 │   ├── adding-a-profile.md
 │   ├── troubleshooting.md
-│   └── validation.md
+│   ├── validation.md
+│   └── vulkan-validation.md
 ├── profiles/
 │   └── nvidia/pascal/gtx-1060-6gb/
 │       ├── README.md
@@ -275,10 +282,14 @@ Additional `llama.cpp` arguments can be appended after the model path:
 │       └── profile.env
 └── scripts/
     ├── benchmark
+    ├── benchmark-vulkan
     ├── build
     ├── build-aider
     ├── build-opencode
+    ├── build-vulkan
     ├── check-host
+    ├── check-host-vulkan
+    ├── check-vulkan-container
     ├── common.sh
     ├── run-aider
     ├── run-cli

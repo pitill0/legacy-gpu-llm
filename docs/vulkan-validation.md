@@ -2,11 +2,12 @@
 
 ## Status
 
-- Validation status: Scaffold only
-- Runtime status: Not yet built
-- Hardware coverage: No contributed Vulkan result yet
+- Validation status: NVIDIA maintainer path validated
+- Runtime status: Container build, device discovery, smoke test, and benchmark completed
+- Hardware coverage: NVIDIA GeForce GTX 1060 6 GB with proprietary driver and NVIDIA CDI
 - Maintainer CUDA defaults: Unchanged
-- `llama.cpp` revision: The existing project pin remains the initial candidate
+- `llama.cpp` revision: `657e01125aa49577a62a5531fde24cbcc007006d`
+- AMD / Intel / Mesa coverage: Not yet validated
 
 ## Objective
 
@@ -14,13 +15,16 @@ The Vulkan track exists to make legacy-GPU validation accessible beyond the
 maintainer NVIDIA CUDA system. Its first goal is a repeatable contributor
 workflow, not a performance claim.
 
-The workflow will eventually cover:
+The maintainer NVIDIA workflow now covers:
 
 1. host and Vulkan device discovery;
 2. a pinned Vulkan-enabled `llama.cpp` build;
 3. a conservative smoke test;
 4. a controlled benchmark;
 5. normalized evidence suitable for review and inclusion.
+
+Additional vendor and runtime paths remain intentionally unclaimed until
+contributor evidence is available.
 
 ## Phase 0: host discovery
 
@@ -67,21 +71,20 @@ Do not publish the complete output without reviewing it. The files are designed
 to contain hardware and runtime data, but contributors remain responsible for
 removing unexpected local identifiers.
 
-## Why the container build is not included yet
+## Backend-specific container paths
 
-Vulkan device discovery on the host must be established before defining the
-container contract.
+Host discovery was completed before defining the first container contract.
 
-Mesa-based AMD and Intel systems commonly expose render nodes through
-`/dev/dri`, while proprietary NVIDIA Vulkan requires its own userspace driver
-and ICD arrangement. Treating those paths as interchangeable would create a
-container that appears portable but fails for some contributors.
+The validated path is currently limited to proprietary NVIDIA Vulkan through
+Podman and NVIDIA CDI. Mesa-based AMD and Intel systems commonly expose render
+nodes through `/dev/dri` and require a different userspace and ICD arrangement.
+Those paths must not be inferred from the NVIDIA result.
 
-The first contributed host reports will determine the smallest explicit set of
-container paths:
+Future contributor reports should establish the smallest explicit container
+contract for:
 
 - Mesa AMD/Intel;
-- proprietary NVIDIA;
+- other NVIDIA hardware;
 - other implementations only when evidence exists.
 
 ## Acceptance criteria for Phase 0
@@ -96,17 +99,22 @@ A host report is useful when:
 
 Phase 0 does not prove that `llama.cpp` builds or runs with Vulkan.
 
-## Planned next commit
+## Phase 0 result
 
-After reviewing at least the maintainer host output, add:
+Phase 0 passed on the maintainer host. Host discovery identified the NVIDIA
+driver, Vulkan ICD, render node, Podman runtime, and NVIDIA CDI device required
+for the first explicit container path.
+
+The resulting implementation added:
 
 - `Containerfile.vulkan`;
 - `scripts/build-vulkan`;
-- explicit Mesa and NVIDIA runtime paths;
-- a command that confirms the pinned binary reports a Vulkan device.
+- `scripts/check-vulkan-container`;
+- `scripts/benchmark-vulkan`;
+- NVIDIA-specific runtime capabilities and CDI device injection.
 
-Only after the build and device-detection step passes should the project add a
-model smoke test and benchmark collector.
+This result remains specific to the documented NVIDIA host and does not imply
+Mesa AMD or Intel support.
 
 ## Phase 1: NVIDIA container build and device discovery
 
