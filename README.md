@@ -183,6 +183,12 @@ starts, a persistent single-slot server session, and a bounded coding
 evaluation. See the integration documentation for exact results and remaining
 limitations.
 
+A documentary comparison of the two completed experimental coding-model
+tracks is available in
+[`docs/ornith-vs-bonsai.md`](docs/ornith-vs-bonsai.md). It uses only existing
+evidence and keeps interactive and controlled measurements explicitly
+separate.
+
 ## Configuration
 
 All runtime scripts load:
