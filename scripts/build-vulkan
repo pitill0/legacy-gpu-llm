@@ -1,0 +1,21 @@
+#!/bin/sh
+
+set -eu
+
+IMAGE=${VULKAN_IMAGE:-localhost/legacy-gpu-llm:vulkan}
+BUILD_JOBS=${BUILD_JOBS:-4}
+LLAMA_CPP_REF=${LLAMA_CPP_REF:-657e01125aa49577a62a5531fde24cbcc007006d}
+
+printf 'Building Vulkan image\n'
+printf 'Image: %s\n' "$IMAGE"
+printf 'llama.cpp ref: %s\n' "$LLAMA_CPP_REF"
+printf 'Build jobs: %s\n\n' "$BUILD_JOBS"
+
+podman build \
+    --file Containerfile.vulkan \
+    --build-arg "LLAMA_CPP_REF=$LLAMA_CPP_REF" \
+    --build-arg "BUILD_JOBS=$BUILD_JOBS" \
+    --tag "$IMAGE" \
+    .
+
+printf '\nBuilt %s\n' "$IMAGE"

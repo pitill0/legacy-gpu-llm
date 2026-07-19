@@ -52,6 +52,15 @@ if check_optional podman; then
     record_command "Podman" podman --version
 fi
 
+
+if command -v nvidia-ctk >/dev/null 2>&1; then
+    printf '[ok]   nvidia-ctk: %s\n' "$(command -v nvidia-ctk)"
+    record_command "NVIDIA Container Toolkit" nvidia-ctk --version
+    record_command "NVIDIA CDI devices" nvidia-ctk cdi list
+else
+    printf '[warn] command not found: nvidia-ctk\n' >&2
+fi
+
 if check_optional lspci; then
     record_command "PCI display devices" sh -c \
         "lspci -nnk | grep -EA3 'VGA compatible controller|3D controller|Display controller'"

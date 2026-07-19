@@ -107,3 +107,85 @@ After reviewing at least the maintainer host output, add:
 
 Only after the build and device-detection step passes should the project add a
 model smoke test and benchmark collector.
+
+## Phase 1: NVIDIA container build and device discovery
+
+The first runtime path is intentionally NVIDIA-specific because the maintainer
+host has provided direct evidence for this configuration:
+
+```text
+GPU:                         NVIDIA GeForce GTX 1060 6GB
+Kernel driver:               nvidia
+Vulkan driver:               NVIDIA 580.126.18
+Vulkan API:                  1.4.312
+NVIDIA Container Toolkit:    1.19.1
+Podman:                      6.0.1
+CDI device:                  nvidia.com/gpu=all
+DRM render node:             /dev/dri/renderD128
+Injected ICD:                /etc/vulkan/icd.d/nvidia_icd.json
+```
+
+This does not establish Mesa AMD or Intel support.
+
+Build the pinned Vulkan image:
+
+```bash
+./scripts/build-vulkan
+```
+
+Rootful Podman may be required on hosts where the NVIDIA CDI specification is
+available only to the rootful runtime:
+
+```bash
+sudo ./scripts/build-vulkan
+```
+
+Check device discovery inside the container:
+
+```bash
+./scripts/check-vulkan-container
+```
+
+Or, when using rootful Podman:
+
+```bash
+sudo ./scripts/check-vulkan-container
+```
+
+The check runs the container with:
+
+```text
+--device nvidia.com/gpu=all
+--security-opt=label=disable
+NVIDIA_DRIVER_CAPABILITIES=graphics,utility
+```
+
+It records the result in:
+
+```text
+vulkan-result/container-vulkan.txt
+```
+
+The Phase 1 check establishes only that:
+
+- the pinned `llama.cpp` revision builds with `GGML_VULKAN=ON`;
+- NVIDIA CDI injects the required device nodes and Vulkan ICD;
+- `vulkaninfo --summary` sees a physical GPU inside the container;
+- the pinned `llama-cli` and `llama-bench` executables start.
+
+It does not yet establish model loading, GPU offload, throughput, stability, or
+parity with CUDA.
+
+## Phase 1 acceptance criteria
+
+Phase 1 passes when:
+
+- the image builds without changing the existing `llama.cpp` pin;
+- the container reports the expected physical Vulkan device;
+- the NVIDIA ICD is visible in the container;
+- `llama-cli --version` succeeds;
+- `llama-bench --help` succeeds;
+- the complete output is retained in `container-vulkan.txt`.
+
+After Phase 1 passes, the next change may add a small-model smoke test. A
+controlled benchmark must remain a separate step.

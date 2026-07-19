@@ -1,0 +1,76 @@
+#!/bin/sh
+
+set -eu
+
+IMAGE=${VULKAN_IMAGE:-localhost/legacy-gpu-llm:vulkan}
+GPU_DEVICE=${VULKAN_GPU_DEVICE:-nvidia.com/gpu=all}
+OUTPUT_DIR=${1:-vulkan-result}
+LOG_FILE=$OUTPUT_DIR/container-vulkan.txt
+
+mkdir -p "$OUTPUT_DIR"
+
+if ! command -v podman >/dev/null 2>&1; then
+    printf 'ERROR: podman not found\n' >&2
+    exit 1
+fi
+
+if ! podman image exists "$IMAGE"; then
+    printf 'ERROR: image not found: %s\n' "$IMAGE" >&2
+    printf 'Build it with: ./scripts/build-vulkan\n' >&2
+    exit 1
+fi
+
+printf 'Checking Vulkan container\n'
+printf 'Image: %s\n' "$IMAGE"
+printf 'CDI device: %s\n' "$GPU_DEVICE"
+printf 'Log: %s\n\n' "$LOG_FILE"
+
+set +e
+podman run --rm \
+    --device "$GPU_DEVICE" \
+    --security-opt=label=disable \
+    -e NVIDIA_DRIVER_CAPABILITIES=graphics,utility \
+    "$IMAGE" \
+    sh -eu -c '
+        printf "== Image metadata ==\n"
+        printf "LLAMA_CPP_REF=%s\n\n" "${LLAMA_CPP_REF:-unknown}"
+
+        printf "== NVIDIA and DRM devices ==\n"
+        ls -la /dev/nvidia* /dev/dri 2>/dev/null || true
+
+        printf "\n== NVIDIA Vulkan ICD ==\n"
+        find /etc/vulkan /usr/share/vulkan \
+            -type f -name "*nvidia*.json" \
+            -print 2>/dev/null || true
+
+        printf "\n== vulkaninfo --summary ==\n"
+        vulkaninfo --summary
+
+        printf "\n== llama-cli version ==\n"
+        llama-cli --version
+
+        printf "\n== llama-bench help and backend initialization ==\n"
+        llama-bench --help >/dev/null
+        printf "llama-bench executable started successfully\n"
+    ' >"$LOG_FILE" 2>&1
+STATUS=$?
+set -e
+
+cat "$LOG_FILE"
+
+if [ "$STATUS" -ne 0 ]; then
+    printf '\nVulkan container check failed with status %s.\n' "$STATUS" >&2
+    exit "$STATUS"
+fi
+
+if ! grep -F 'deviceName' "$LOG_FILE" >/dev/null 2>&1; then
+    printf '\nERROR: vulkaninfo did not report a physical device.\n' >&2
+    exit 1
+fi
+
+if ! grep -F 'NVIDIA GeForce GTX 1060 6GB' "$LOG_FILE" >/dev/null 2>&1; then
+    printf '\nWARN: expected maintainer GPU name was not found.\n' >&2
+    printf '      This may be valid on a contributor host; inspect %s.\n' "$LOG_FILE" >&2
+fi
+
+printf '\nVulkan container discovery passed.\n'
