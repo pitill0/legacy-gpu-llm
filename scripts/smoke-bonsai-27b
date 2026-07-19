@@ -1,0 +1,41 @@
+#!/bin/sh
+
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PROJECT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+PROFILE=${PROFILE:-$PROJECT_ROOT/experiments/bonsai-27b/profile.env}
+
+# shellcheck source=common.sh
+. "$SCRIPT_DIR/common.sh"
+load_profile
+ensure_image
+require_command sha256sum
+
+[ "$#" -ge 1 ] || fail "usage: $0 /absolute/path/to/Bonsai-27B-Q1_0.gguf [extra llama.cpp arguments]"
+MODEL=$1
+shift
+
+case "$MODEL" in
+    /*) ;;
+    *) fail "model path must be absolute: $MODEL" ;;
+esac
+
+[ -f "$MODEL" ] || fail "model file not found: $MODEL"
+
+EXPECTED_SHA256=${BONSAI_MODEL_SHA256:-17ef842e47450caeb8eaa3ebfbbab5d2f2278b62b79be107985fb69a2f819aa0}
+printf '%s  %s\n' "$EXPECTED_SHA256" "$MODEL" | sha256sum -c -     || fail "model SHA-256 mismatch"
+
+MODEL_DIR=$(dirname -- "$MODEL")
+MODEL_FILE=$(basename -- "$MODEL")
+
+info "Bonsai 27B experimental smoke test"
+info "profile: $PROFILE"
+info "image: $IMAGE_NAME"
+info "model: $MODEL"
+info "GPU layers: $N_GPU_LAYERS"
+info "context: $CONTEXT_SIZE"
+info "Flash Attention: $FLASH_ATTENTION"
+info "batch / micro-batch: $BATCH_SIZE / $UBATCH_SIZE"
+
+exec podman run --rm     --device "$GPU_DEVICE"     --security-opt=label=disable     --volume "$MODEL_DIR:/models:ro"     --entrypoint /opt/llama.cpp/llama-cli     "$IMAGE_NAME"     --model "/models/$MODEL_FILE"     --n-gpu-layers "$N_GPU_LAYERS"     --ctx-size "$CONTEXT_SIZE"     --flash-attn "$FLASH_ATTENTION"     --batch-size "$BATCH_SIZE"     --ubatch-size "$UBATCH_SIZE"     --prompt "Explain in two short paragraphs what a binary neural-network weight is. Do not use a list."     --n-predict 64     --temp 0.7     --top-p 0.95     --top-k 20     "$@"

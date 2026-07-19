@@ -170,6 +170,17 @@ Read [`docs/validation-standard.md`](docs/validation-standard.md) for the
 project-wide evidence categories and metadata. To reproduce the complete
 GTX 1060/CUDA procedure, follow [`docs/validation.md`](docs/validation.md).
 
+## Experimental model integrations
+
+Experimental model work is kept separate from the maintainer-tested hardware
+profile until it has produced reviewed evidence.
+
+The first integration targets the official binary
+[Bonsai 27B Q1_0](experiments/bonsai-27b/) model. It uses the existing pinned
+upstream `llama.cpp` build and conservative GTX 1060 6 GB smoke-test settings.
+This integration does not yet claim that the model fits, offloads fully, runs
+stably, or produces useful results on Pascal hardware.
+
 ## Configuration
 
 All runtime scripts load:
