@@ -1,0 +1,56 @@
+#!/bin/sh
+
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+PROJECT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+PROFILE=${PROFILE:-$PROJECT_ROOT/experiments/bonsai-27b/profile.env}
+
+fail() {
+    printf 'error: %s\n' "$*" >&2
+    exit 1
+}
+
+info() {
+    printf '==> %s\n' "$*"
+}
+
+[ -r "$PROFILE" ] || fail "profile not readable: $PROFILE"
+# shellcheck disable=SC1090
+. "$PROFILE"
+
+command -v curl >/dev/null 2>&1 || fail "required command not found: curl"
+command -v sha256sum >/dev/null 2>&1 || fail "required command not found: sha256sum"
+
+[ "$#" -eq 1 ] || fail "usage: $0 /absolute/output/directory"
+OUTPUT_DIR=$1
+
+case "$OUTPUT_DIR" in
+    /*) ;;
+    *) fail "output directory must be absolute: $OUTPUT_DIR" ;;
+esac
+
+mkdir -p "$OUTPUT_DIR"
+MODEL_PATH=$OUTPUT_DIR/$BONSAI_MODEL_FILE
+PART_PATH=$MODEL_PATH.part
+
+verify_model() {
+    printf '%s  %s\n' "$BONSAI_MODEL_SHA256" "$1" | sha256sum -c -
+}
+
+if [ -f "$MODEL_PATH" ]; then
+    info "verifying existing model: $MODEL_PATH"
+    verify_model "$MODEL_PATH" || fail "existing model hash mismatch"
+    info "model already present and verified"
+    exit 0
+fi
+
+info "downloading $BONSAI_MODEL_REPO/$BONSAI_MODEL_FILE"
+info "partial file: $PART_PATH"
+curl     --fail     --location     --retry 3     --retry-delay 5     --continue-at -     --output "$PART_PATH"     "$BONSAI_MODEL_URL"
+
+info "verifying SHA-256"
+verify_model "$PART_PATH" || fail "downloaded model hash mismatch"
+
+mv "$PART_PATH" "$MODEL_PATH"
+info "verified model: $MODEL_PATH"
