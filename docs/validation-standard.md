@@ -247,6 +247,7 @@ Every published result must include:
 - Date:
 - Repository commit:
 - Project version:
+- Source submission:
 
 ## Hardware and host
 

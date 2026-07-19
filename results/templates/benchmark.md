@@ -9,6 +9,7 @@
 - Repository commit: `<commit or Not applicable when repository code was not used>`
 - Project version: `<version or Not applicable>`
 - Repository workflow used: <yes/no and explanation>
+- Source submission: <navigable Markdown link or Not applicable>
 
 ## Hardware and host
 

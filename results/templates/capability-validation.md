@@ -8,6 +8,7 @@
 - Date: <YYYY-MM-DD>
 - Repository commit: `<commit>`
 - Project version: `<version>`
+- Source submission: <navigable Markdown link or Not applicable>
 
 ## Hardware and host
 

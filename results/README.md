@@ -55,10 +55,14 @@ or external results should normally use `results/`.
 4. Preserve exact benchmark parameters and commands.
 5. Record failed attempts, warnings, fallback, OOM, and crashes.
 6. Separate measured observations from interpretation.
-7. Link sanitized evidence without committing private raw logs.
-8. Credit every contributor who collected or prepared the evidence.
-9. Do not turn one result into a vendor-wide or backend-wide support claim.
-10. Do not require a rerun solely to fill fields that did not exist when a
+7. Use navigable Markdown links for the source issue, discussion, pull request,
+   or other public submission and for every published evidence attachment.
+   Describe private evidence without inventing a link.
+8. Prefer stable repository or GitHub attachment URLs over copied filenames
+   without destinations.
+9. Credit every contributor who collected or prepared the evidence.
+10. Do not turn one result into a vendor-wide or backend-wide support claim.
+11. Do not require a rerun solely to fill fields that did not exist when a
     valuable historical result was collected.
 
 ## Review flow

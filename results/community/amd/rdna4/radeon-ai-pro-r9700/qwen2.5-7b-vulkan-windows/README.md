@@ -9,7 +9,7 @@
 - Repository commit: Not applicable — repository code and scripts were not used
 - Project version: Not applicable
 - Repository workflow used: No — an existing Vulkan-enabled Windows build of `llama-bench` was used
-- Source issue: GitHub issue #1
+- Source submission: [GitHub issue #1](https://github.com/pitill0/legacy-gpu-llm/issues/1)
 
 ## Hardware and host
 
@@ -119,9 +119,11 @@ must not be used as direct normalized comparisons.
 
 ## Evidence
 
-- Sanitized detailed report: issue attachment `REPORT.md`
-- Sanitized benchmark output: issue attachments `benchmark-fa-off.txt` and `benchmark-fa-on.txt`
-- Sanitized environment evidence: issue attachment `system-info-sanitized.txt`
+- Sanitized detailed report: [`REPORT.md`](https://github.com/user-attachments/files/30158421/REPORT.md)
+- Sanitized benchmark output:
+  - [`benchmark-fa-off.txt`](https://github.com/user-attachments/files/30158418/benchmark-fa-off.txt)
+  - [`benchmark-fa-on.txt`](https://github.com/user-attachments/files/30158419/benchmark-fa-on.txt)
+- Sanitized environment evidence: [`system-info-sanitized.txt`](https://github.com/user-attachments/files/30158420/system-info-sanitized.txt)
 - Raw evidence retained privately: Yes, according to the contributor
 - Missing evidence:
   - full `llama.cpp` revision;
