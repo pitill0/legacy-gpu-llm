@@ -1,7 +1,7 @@
 # Experimental integration: Bonsai 27B Q1_0
 
-This directory prepares the first project-run validation of the official
-binary Bonsai 27B model on the maintainer-tested GTX 1060 6 GB platform.
+This directory documents the project validation of the official binary
+Bonsai 27B model on the maintainer-tested GTX 1060 6 GB platform.
 
 ## Status
 
@@ -18,9 +18,12 @@ binary Bonsai 27B model on the maintainer-tested GTX 1060 6 GB platform.
 - Repository workflow used: Yes
 - Source submission: Not applicable
 
-This integration does not claim successful loading, full GPU offload,
-stability, performance, capability, or project support before evidence is
-collected.
+The recorded evidence establishes successful CUDA loading, controlled and
+reproduced throughput, context 4096 viability, repeated cold starts, and a
+persistent single-slot session on the documented maintainer system. It does
+not establish explicit full-offload proof, an OOM boundary, concurrent or
+multi-user service, long-duration uptime, broad coding competence, or support
+for every Pascal GPU.
 
 ## Model identity
 
@@ -54,7 +57,7 @@ A Prism ML fork or another upstream revision should be introduced only after a
 specific, recorded failure demonstrates that the reference build is
 insufficient.
 
-## Conservative first configuration
+## Maintained experimental configuration
 
 ```text
 GPU layers:       99
@@ -71,9 +74,10 @@ Top-p:            0.95
 Top-k:            20
 ```
 
-Prism ML reports approximately 5.2 GB peak memory at 4K context. Starting at
-2048 reduces pressure from the KV cache and runtime buffers while keeping the
-model fully offloaded as the first hypothesis.
+The maintained profile now defaults to context 4096 after short, long-prompt,
+and controlled `pp3584+tg64` validation. Context 2048 remains a conservative
+override for systems with heavier competing VRAM use. The evidence records 99
+GPU layers requested, but does not claim explicit proof of complete offload.
 
 ## Download
 
@@ -152,9 +156,9 @@ The benchmark used CUDA, 99 GPU layers, Flash Attention off, context 2048,
 batch 128, and micro-batch 64. Peak observed total GPU memory use was 5540 MiB,
 leaving a minimum of 526 MiB free. The maximum observed temperature was 78 °C.
 
-This is controlled benchmark evidence, not a capability or quality assessment.
-Evidence maturity remains `Experimental` until the result is reproduced in a
-separate session.
+This is controlled benchmark evidence, not a capability or quality
+assessment. The baseline result was reproduced in a separate session and is
+therefore recorded with evidence maturity `Reproduced`.
 
 See
 [`benchmark.md`](../../results/maintainer/nvidia/pascal/gtx-1060-6gb/bonsai-27b-q1_0/benchmark.md).
@@ -264,13 +268,14 @@ Do not switch runtime revision, backend, context, batch, and offload
 simultaneously. A runtime comparison is justified only after the failure is
 classified.
 
-## Next evidence
+## Remaining evidence
 
-After the smoke test, normalize the result using:
+Useful next steps include:
 
-- `results/templates/runtime-profile.md` for loading, memory, offload, and
-  stability;
-- `results/templates/benchmark.md` only after a stable configuration exists;
-- `results/templates/capability-validation.md` for model-quality tasks;
-- `results/templates/workflow-validation.md` only if an integration such as
-  Aider is tested.
+- establish an explicit offload and CPU-fallback proof;
+- explore the OOM boundary under controlled desktop load;
+- test concurrent requests and multi-user behavior;
+- collect long-duration server evidence;
+- broaden capability evaluation across additional tasks and languages;
+- use `results/templates/workflow-validation.md` if an external coding workflow
+  such as Aider is tested.

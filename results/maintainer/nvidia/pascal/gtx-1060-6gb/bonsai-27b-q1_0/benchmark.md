@@ -156,5 +156,4 @@ The baseline differences between sessions were approximately -0.23% for
   `bonsai-27b-benchmark-telemetry.csv`
 - Raw evidence retained privately: Yes
 - Missing evidence: Kernel version, exact source revision, OOM boundary,
-  long-session stability, and independent reproduction by another contributor
-  reproduction, 4096-token context, and OOM boundary
+  long-duration stability, and independent reproduction by another contributor

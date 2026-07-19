@@ -3,7 +3,7 @@
 - Validation status: Maintainer tested
 - Evidence maturity: Reproduced
 - Primary evidence category: Runtime profile
-- Additional evidence categories: Not applicable
+- Additional evidence categories: Reproducible benchmark, capability evaluation
 - Contributor: `pitill0`
 - Date: 2026-07-19
 - Repository commit: `5aff9e96f8b5599b5332d30688234595225e7163`
@@ -78,7 +78,7 @@ sudo ./scripts/smoke-bonsai-27b   "$HOME/models/bonsai-27b/Bonsai-27B-Q1_0.gguf"
 
 - Observation duration: Initial short generation plus five consecutive independent cold-start runs
 - Short generation: Pass
-- UTF-8 generation: Pass
+- UTF-8 generation: Not specifically tested
 - Repeated cold starts: Pass, 5/5 independent runs
 - Repeated requests in one persistent session: Pass, 5/5 requests
 - OOM boundary: Not established
@@ -204,7 +204,7 @@ long-duration uptime, or sustained multi-turn conversation growth.
 - Stable configuration: 4096 context, 99 GPU layers requested, batch 128,
   micro-batch 64, Flash Attention off, reasoning off, reasoning budget 0,
   single turn, 256-token prediction
-- Scope: Establishes short instruction-following generation on the maintainer GTX 1060 6 GB with the pinned upstream CUDA runtime and desktop active. It does not establish controlled benchmark performance, long-session stability, repeated requests, 4096 context, OOM boundary, explicit full-offload evidence, or coding capability.
+- Scope: Establishes short instruction-following generation, reproduced controlled throughput, context 4096 viability, five repeated cold starts, and five requests in one persistent single-slot server session on the maintainer GTX 1060 6 GB with the pinned upstream CUDA runtime and desktop active. A bounded coding evaluation is documented separately. It does not establish an OOM boundary, explicit full-offload proof, concurrent or multi-user service, long-duration uptime, or broad coding capability.
 
 ## Evidence
 
