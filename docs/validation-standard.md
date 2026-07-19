@@ -330,9 +330,9 @@ One community benchmark must not be copied into a profile as though repository
 scripts reproduced it. Likewise, one validated device must not be used to
 claim support for an entire vendor or backend.
 
-The repository may later introduce a dedicated result hierarchy and physical
-templates. Until that layout is selected, use this standard to normalize new
-evidence without prematurely restructuring the project.
+Use the category templates under [`results/templates/`](../results/templates/)
+for new submissions. Community evidence should normally be stored under the
+hierarchy documented in [`results/README.md`](../results/README.md).
 
 ## Review checklist
 

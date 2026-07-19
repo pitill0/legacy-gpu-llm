@@ -266,9 +266,10 @@ The most useful future contributions are reproducible hardware profiles with:
 - benchmark command and output;
 - known failures or limits.
 
-Read [`docs/validation-standard.md`](docs/validation-standard.md) before
-submitting results and [`docs/adding-a-profile.md`](docs/adding-a-profile.md)
-before proposing a new profile.
+Read [`docs/validation-standard.md`](docs/validation-standard.md) and choose
+a template from [`results/templates/`](results/templates/) before submitting
+results. Read [`docs/adding-a-profile.md`](docs/adding-a-profile.md) before
+proposing a new profile.
 
 ## Security and privacy
 
