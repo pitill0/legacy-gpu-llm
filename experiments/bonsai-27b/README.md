@@ -217,6 +217,31 @@ requests completed normally.
 This validates a persistent single-slot session. Concurrency, multi-user load,
 and long-duration uptime remain untested.
 
+## Coding capability evaluation
+
+A small Python bug-fixing task was evaluated through three attempts.
+
+The model consistently found the correct lazy batching implementation and
+correctly handled generators, input order, incomplete batches, and invalid
+batch sizes. It also repaired two test defects after receiving explicit
+feedback.
+
+However, all three attempts failed the required direct-patch workflow:
+
+- first attempt: returned complete Python rather than a diff;
+- second attempt: structured output as a diff but omitted required `---`
+  headers and generated incorrect tests;
+- third attempt: corrected the tests but repeated the missing-header failure.
+
+Result:
+
+- coding reasoning: functional on this task;
+- feedback-driven correction: partial pass;
+- directly applicable unified diff: fail consistently.
+
+See
+[`coding-evaluation.md`](../../results/maintainer/nvidia/pascal/gtx-1060-6gb/bonsai-27b-q1_0/coding-evaluation.md).
+
 ## Diagnostic overrides
 
 Change one variable at a time and record every failed configuration.

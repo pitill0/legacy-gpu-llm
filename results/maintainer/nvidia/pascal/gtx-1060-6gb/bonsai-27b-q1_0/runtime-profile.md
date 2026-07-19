@@ -215,4 +215,6 @@ long-duration uptime, or sustained multi-turn conversation growth.
 
 ## Related evidence
 
+- [Coding capability evaluation](coding-evaluation.md)
+
 - [Controlled benchmark](benchmark.md)
