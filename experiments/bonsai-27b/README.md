@@ -181,6 +181,22 @@ The baseline benchmark was also reproduced in a second session:
 | `pp512` | 111.48 ± 0.45 | 111.22 ± 0.48 |
 | `tg128` | 9.50 ± 0.16 | 9.60 ± 0.13 |
 
+## Repeated cold-start stability
+
+Five consecutive smoke-test runs completed with the maintained 4096-token
+profile:
+
+- successful runs: 5/5;
+- exit status: `0` for every run;
+- mean prompt processing: 49.78 tokens/s;
+- mean generation: 9.46 tokens/s;
+- generation range: 8.8–9.8 tokens/s;
+- known failure patterns: none found.
+
+This validates repeated model loading and short generation in independent
+containers. It is not evidence of long-lived server-session or concurrent
+request stability.
+
 ## Diagnostic overrides
 
 Change one variable at a time and record every failed configuration.

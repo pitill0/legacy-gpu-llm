@@ -76,10 +76,11 @@ sudo ./scripts/smoke-bonsai-27b   "$HOME/models/bonsai-27b/Bonsai-27B-Q1_0.gguf"
 
 ## Stability observations
 
-- Observation duration: One short generation
+- Observation duration: Initial short generation plus five consecutive independent cold-start runs
 - Short generation: Pass
 - UTF-8 generation: Pass
-- Repeated requests: Not tested
+- Repeated cold starts: Pass, 5/5 independent runs
+- Repeated requests in one persistent session: Not tested
 - OOM boundary: Not established
 - Backend warnings: None observed
 - Crash or restart: None observed
@@ -116,6 +117,36 @@ VRAM use:
 CONTEXT_SIZE=2048 sudo ./scripts/smoke-bonsai-27b \
   "$HOME/models/bonsai-27b/Bonsai-27B-Q1_0.gguf"
 ```
+
+## Repeated cold-start validation
+
+Five consecutive independent smoke-test runs completed successfully with the
+maintained 4096-token profile.
+
+| Run | Exit status | Prompt processing | Generation |
+|---:|---:|---:|---:|
+| 1 | 0 | 51.4 tokens/s | 9.8 tokens/s |
+| 2 | 0 | 51.2 tokens/s | 9.7 tokens/s |
+| 3 | 0 | 50.9 tokens/s | 9.6 tokens/s |
+| 4 | 0 | 47.2 tokens/s | 8.8 tokens/s |
+| 5 | 0 | 48.2 tokens/s | 9.4 tokens/s |
+
+Summary:
+
+- completed runs: 5/5;
+- mean prompt-processing throughput: 49.78 tokens/s;
+- prompt-processing range: 47.2–51.4 tokens/s;
+- mean generation throughput: 9.46 tokens/s;
+- generation range: 8.8–9.8 tokens/s;
+- known failure-pattern scan: no matches;
+- OOM, CUDA error, unknown tensor, unknown architecture, segmentation fault,
+  explicit fallback, or generic failure message: not observed.
+
+Each run loaded the model in a new container, generated one response, exited
+with status `0`, and released enough resources for the next run. This validates
+repeated cold starts and repeated short generations. It does not establish
+long-lived server-session stability, sustained multi-turn use, or concurrent
+request handling.
 
 ## Assessment
 
