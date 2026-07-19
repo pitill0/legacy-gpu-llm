@@ -5,8 +5,9 @@ binary Bonsai 27B model on the maintainer-tested GTX 1060 6 GB platform.
 
 ## Status
 
-- Validation status: Unverified
+- Validation status: Maintainer tested
 - Evidence maturity: Experimental
+- Primary evidence category: Runtime profile
 - Primary objective: platform compatibility and minimum viable loading
 - Runtime source: upstream `ggml-org/llama.cpp`
 - Runtime revision: `657e01125aa49577a62a5531fde24cbcc007006d`
@@ -61,7 +62,10 @@ Context:          2048
 Flash Attention:  off
 Batch:            128
 Micro-batch:      64
-Prediction:       64 tokens
+Prediction:       256 tokens
+Reasoning:        off
+Reasoning budget: 0
+Single turn:      yes
 Temperature:      0.7
 Top-p:            0.95
 Top-k:            20
@@ -111,6 +115,28 @@ The first run must establish:
 4. CUDA selects the GTX 1060;
 5. offload and memory allocation are reported;
 6. text generation either completes or fails with a preserved reason.
+
+## Initial maintainer result
+
+The initial runtime validation completed successfully on 2026-07-19 with the desktop active.
+
+Observed facts:
+
+- model SHA-256 verification passed;
+- upstream `llama.cpp` build `10001` at revision `657e0112` loaded the model;
+- the runtime identified the model as `Q1_0` and text-only;
+- the 2048-context configuration generated a complete two-paragraph response;
+- the process exited cleanly with status `0`;
+- no OOM, crash, unknown tensor, unknown architecture, or CUDA kernel error was observed;
+- prompt processing was 52.1 tokens/s for this interactive smoke-test prompt;
+- generation was 9.9 tokens/s;
+- process VRAM stabilized at approximately 3830 MiB;
+- total GPU memory before the run was 1348 MiB of 6144 MiB with the desktop active.
+
+These throughput values are interactive observations, not a controlled `llama-bench` result. Full offload, CPU-fallback exclusion, load time, repeated-request stability, and the OOM boundary remain to be measured explicitly.
+
+See the normalized runtime profile in
+[`runtime-profile.md`](../../results/maintainer/nvidia/pascal/gtx-1060-6gb/bonsai-27b-q1_0/runtime-profile.md).
 
 ## Diagnostic overrides
 
