@@ -6,7 +6,7 @@ binary Bonsai 27B model on the maintainer-tested GTX 1060 6 GB platform.
 ## Status
 
 - Validation status: Maintainer tested
-- Evidence maturity: Experimental
+- Evidence maturity: Reproduced
 - Primary evidence category: Runtime profile
 - Primary objective: platform compatibility and minimum viable loading
 - Runtime source: upstream `ggml-org/llama.cpp`
@@ -58,7 +58,7 @@ insufficient.
 
 ```text
 GPU layers:       99
-Context:          2048
+Context:          4096
 Flash Attention:  off
 Batch:            128
 Micro-batch:      64
@@ -158,6 +158,28 @@ separate session.
 
 See
 [`benchmark.md`](../../results/maintainer/nvidia/pascal/gtx-1060-6gb/bonsai-27b-q1_0/benchmark.md).
+
+## Validated 4096-token context
+
+The maintained experimental profile now defaults to context 4096.
+
+Validation completed with the desktop active:
+
+- short instruction-following generation: pass;
+- long prompt processing: pass;
+- controlled `pp3584+tg64`: 87.67 ± 0.86 tokens/s across three repetitions;
+- exit status: `0`;
+- OOM, crash, or CUDA error: none observed.
+
+Context 2048 remains the conservative override for environments with heavier
+competing VRAM use.
+
+The baseline benchmark was also reproduced in a second session:
+
+| Test | First session | Second session |
+|---|---:|---:|
+| `pp512` | 111.48 ± 0.45 | 111.22 ± 0.48 |
+| `tg128` | 9.50 ± 0.16 | 9.60 ± 0.13 |
 
 ## Diagnostic overrides
 

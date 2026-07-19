@@ -1,7 +1,7 @@
 # Bonsai 27B Q1_0 on NVIDIA GTX 1060 6 GB
 
 - Validation status: Maintainer tested
-- Evidence maturity: Experimental
+- Evidence maturity: Reproduced
 - Primary evidence category: Runtime profile
 - Additional evidence categories: Not applicable
 - Contributor: `pitill0`
@@ -55,7 +55,7 @@
 sudo ./scripts/smoke-bonsai-27b   "$HOME/models/bonsai-27b/Bonsai-27B-Q1_0.gguf"
 ```
 
-- Context: 2048 tokens
+- Context: 4096 tokens
 - Batch / micro-batch: 128 / 64
 - GPU layers or offload: 99 requested
 - CPU offload: Not directly recorded
@@ -94,10 +94,35 @@ sudo ./scripts/smoke-bonsai-27b   "$HOME/models/bonsai-27b/Bonsai-27B-Q1_0.gguf"
 
 These were invocation limitations, not runtime compatibility failures.
 
+## Context 4096 validation
+
+Context 4096 was validated in two independent forms with the desktop active:
+
+- a short single-turn generation completed with exit status `0`, reaching
+  52.3 tokens/s prompt processing and 9.8 tokens/s generation;
+- a long prompt completed without OOM or backend error;
+- a controlled `pp3584+tg64` workload completed three repetitions at
+  87.67 ± 0.86 tokens/s;
+- CUDA reported 99 GPU layers requested and Flash Attention disabled;
+- no crash, restart, OOM, or CUDA error was observed.
+
+The short 4096-context telemetry reached 5290 MiB total GPU memory use, leaving
+776 MiB free. The long-prompt telemetry reached 5180 MiB, leaving 886 MiB free.
+
+Context 2048 remains a conservative override for systems with heavier competing
+VRAM use:
+
+```bash
+CONTEXT_SIZE=2048 sudo ./scripts/smoke-bonsai-27b \
+  "$HOME/models/bonsai-27b/Bonsai-27B-Q1_0.gguf"
+```
+
 ## Assessment
 
 - Runtime status: Functional with limitations
-- Stable configuration: 2048 context, 99 GPU layers requested, batch 128, micro-batch 64, Flash Attention off, reasoning off, reasoning budget 0, single turn, 256-token prediction
+- Stable configuration: 4096 context, 99 GPU layers requested, batch 128,
+  micro-batch 64, Flash Attention off, reasoning off, reasoning budget 0,
+  single turn, 256-token prediction
 - Scope: Establishes short instruction-following generation on the maintainer GTX 1060 6 GB with the pinned upstream CUDA runtime and desktop active. It does not establish controlled benchmark performance, long-session stability, repeated requests, 4096 context, OOM boundary, explicit full-offload evidence, or coding capability.
 
 ## Evidence

@@ -1,7 +1,7 @@
 # Bonsai 27B Q1_0 benchmark on NVIDIA GTX 1060 6 GB
 
 - Validation status: Maintainer tested
-- Evidence maturity: Experimental
+- Evidence maturity: Reproduced
 - Primary evidence category: Reproducible benchmark
 - Additional evidence categories: Runtime profile
 - Contributor: `pitill0`
@@ -115,7 +115,25 @@ result does not infer a sustained board-power level or explain the transient.
 - Crash or restart: Not observed
 - Backend warnings: None observed
 - Five internal repetitions: Completed
-- Independent session reproduction: Not yet performed
+- Independent session reproduction: Pass
+
+## Independent reproduction and high-context workload
+
+A second benchmark session reproduced the baseline workloads and added a
+high-context combined workload:
+
+| Test | First session | Second session |
+|---|---:|---:|
+| `pp512` | 111.48 ± 0.45 tokens/s | 111.22 ± 0.48 tokens/s |
+| `tg128` | 9.50 ± 0.16 tokens/s | 9.60 ± 0.13 tokens/s |
+| `pp3584+tg64` | Not tested | 87.67 ± 0.86 tokens/s |
+
+The second session used three repetitions, context 4096, CUDA, 99 GPU layers,
+Flash Attention off, batch 128, and micro-batch 64. It completed with exit
+status `0` and no OOM, crash, or backend error.
+
+The baseline differences between sessions were approximately -0.23% for
+`pp512` and +1.05% for `tg128`, supporting evidence maturity `Reproduced`.
 
 ## Assessment
 
@@ -137,5 +155,6 @@ result does not infer a sustained board-power level or explain the transient.
 - Sanitized telemetry: Retained locally as
   `bonsai-27b-benchmark-telemetry.csv`
 - Raw evidence retained privately: Yes
-- Missing evidence: Kernel version, exact source revision, independent session
+- Missing evidence: Kernel version, exact source revision, OOM boundary,
+  long-session stability, and independent reproduction by another contributor
   reproduction, 4096-token context, and OOM boundary
