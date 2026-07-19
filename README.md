@@ -189,6 +189,15 @@ tracks is available in
 evidence and keeps interactive and controlled measurements explicitly
 separate.
 
+## Vulkan validation
+
+A contributor-oriented Vulkan validation track is being developed separately
+from the maintained CUDA profile. The initial phase records host Vulkan device,
+driver, ICD, and container-runtime evidence before defining backend-specific
+container passthrough.
+
+See [`docs/vulkan-validation.md`](docs/vulkan-validation.md).
+
 ## Configuration
 
 All runtime scripts load:

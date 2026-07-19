@@ -1,0 +1,121 @@
+#!/bin/sh
+
+set -eu
+
+OUTPUT_DIR=${1:-vulkan-result}
+HOST_FILE=$OUTPUT_DIR/host.txt
+DEVICE_FILE=$OUTPUT_DIR/vulkan-device.txt
+FAILURES=0
+
+mkdir -p "$OUTPUT_DIR"
+
+record_command() {
+    title=$1
+    shift
+
+    {
+        printf '\n## %s\n' "$title"
+        printf '$'
+        for arg in "$@"; do
+            printf ' %s' "$arg"
+        done
+        printf '\n'
+        "$@" 2>&1 || printf '[command failed with status %s]\n' "$?"
+    } >>"$HOST_FILE"
+}
+
+printf 'legacy-gpu-llm Vulkan host check\n'
+printf 'Output directory: %s\n\n' "$OUTPUT_DIR"
+
+{
+    printf '# legacy-gpu-llm Vulkan host evidence\n'
+    printf 'Date (UTC): %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    printf 'Kernel: %s\n' "$(uname -srmo 2>/dev/null || uname -a)"
+    if [ -r /etc/os-release ]; then
+        printf '\n## /etc/os-release\n'
+        cat /etc/os-release
+    fi
+} >"$HOST_FILE"
+
+check_optional() {
+    command_name=$1
+    if command -v "$command_name" >/dev/null 2>&1; then
+        printf '[ok]   %s: %s\n' "$command_name" "$(command -v "$command_name")"
+        return 0
+    fi
+
+    printf '[warn] command not found: %s\n' "$command_name" >&2
+    return 1
+}
+
+if check_optional podman; then
+    record_command "Podman" podman --version
+fi
+
+if check_optional lspci; then
+    record_command "PCI display devices" sh -c \
+        "lspci -nnk | grep -EA3 'VGA compatible controller|3D controller|Display controller'"
+fi
+
+{
+    printf '# Vulkan device evidence\n'
+    printf 'Date (UTC): %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    printf '\n## Device nodes\n'
+    if [ -d /dev/dri ]; then
+        ls -la /dev/dri
+    else
+        printf '/dev/dri is not present\n'
+    fi
+
+    printf '\n## Vulkan ICD manifests\n'
+    found_icd=0
+    for directory in \
+        /etc/vulkan/icd.d \
+        /usr/local/share/vulkan/icd.d \
+        /usr/share/vulkan/icd.d
+    do
+        if [ -d "$directory" ]; then
+            found_icd=1
+            printf '\n### %s\n' "$directory"
+            find "$directory" -maxdepth 1 -type f -name '*.json' -print | sort
+        fi
+    done
+    if [ "$found_icd" -eq 0 ]; then
+        printf 'No standard Vulkan ICD directory was found\n'
+    fi
+} >"$DEVICE_FILE"
+
+if command -v vulkaninfo >/dev/null 2>&1; then
+    printf '[ok]   vulkaninfo: %s\n' "$(command -v vulkaninfo)"
+
+    {
+        printf '\n## vulkaninfo --summary\n'
+        printf '$ vulkaninfo --summary\n'
+        if vulkaninfo --summary; then
+            printf '\n[result] Vulkan device discovery passed\n'
+        else
+            status=$?
+            printf '\n[result] vulkaninfo failed with status %s\n' "$status"
+            exit "$status"
+        fi
+    } >>"$DEVICE_FILE" 2>&1 || FAILURES=$((FAILURES + 1))
+else
+    printf '[fail] command not found: vulkaninfo\n' >&2
+    printf '\n## vulkaninfo --summary\nNot available\n' >>"$DEVICE_FILE"
+    FAILURES=$((FAILURES + 1))
+fi
+
+if [ ! -d /dev/dri ]; then
+    printf '[warn] /dev/dri is absent; container device passthrough may differ on this host\n' >&2
+fi
+
+printf '\nEvidence written to:\n'
+printf '  %s\n' "$HOST_FILE"
+printf '  %s\n' "$DEVICE_FILE"
+
+if [ "$FAILURES" -ne 0 ]; then
+    printf '\nVulkan host check completed with %s failure(s).\n' "$FAILURES" >&2
+    exit 1
+fi
+
+printf '\nVulkan host discovery passed.\n'
