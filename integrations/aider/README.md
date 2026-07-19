@@ -147,6 +147,73 @@ files available in the current conversation context.
 The recommended workflow is to add only the files relevant to the task,
 perform small edits, and review the resulting Git diff after every change.
 
+## Ornith 1.0 9B validation
+
+Ornith 1.0 9B Q4_K_M was also validated with Aider on the maintainer-tested
+GTX 1060 6 GB profile. This was an experimental model-specific run rather
+than a change to the integration defaults.
+
+The validation used:
+
+| Setting | Value |
+|---|---|
+| GPU | NVIDIA GTX 1060 6 GB |
+| Aider | 0.86.2 |
+| Edit format | `diff` |
+| Context size | 4096 |
+| GPU layers | 24 |
+| Prompt batch size | 128 |
+| Micro-batch size | 64 |
+| Flash Attention | off |
+
+The model was launched with explicit overrides:
+
+```bash
+AIDER_MODEL_ID=ornith-1.0-9b \
+AIDER_CONTEXT_SIZE=4096 \
+AIDER_N_GPU_LAYERS=24 \
+AIDER_EDIT_FORMAT=diff \
+BATCH_SIZE=128 \
+UBATCH_SIZE=64 \
+FLASH_ATTENTION=off \
+./scripts/run-aider \
+  /path/to/ornith-1.0-9b-Q4_K_M.gguf \
+  /path/to/test-repository
+```
+
+The test repository contained one small Python function and two existing
+pytest tests. Ornith was asked to add strict TCP port validation and exactly
+five new test functions.
+
+Observed results:
+
+- Aider startup and the OpenAI-compatible connection succeeded;
+- both files were added to the chat and edited through valid SEARCH/REPLACE
+  blocks;
+- Aider applied the generated patches automatically;
+- the implementation correctly restricted input to ASCII decimal digits and
+  ports from 1 through 65535;
+- the first edit interpreted the exact test-count requirement too loosely by
+  creating one parametrized test;
+- after a short corrective prompt, Ornith changed only the requested test file
+  and produced exactly five new test functions;
+- the final test suite completed with `7 passed in 0.01s`;
+- `git diff --check` completed without errors.
+
+A longer preliminary conversation exhausted the validated 4096-token context
+before the model returned a diff. Starting a fresh session and issuing the
+compact edit request directly completed successfully. At this context size,
+small sessions with only the necessary files are therefore recommended.
+
+The model also made inaccurate claims while explaining Python's `int()`
+behaviour during the preliminary analysis. Generated explanations and edits
+must still be reviewed against the source and tested independently.
+
+**Assessment:** functional with limitations. Ornith can complete small,
+focused Aider workflows on this profile, and it responds well to precise
+corrective prompts. First-attempt compliance with strict constraints is less
+reliable, and verbose conversations can exhaust the 4096-token context.
+
 ## Security boundaries
 
 The integration intentionally:
