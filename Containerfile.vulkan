@@ -1,0 +1,67 @@
+# syntax=docker/dockerfile:1
+
+ARG BUILD_IMAGE=docker.io/library/ubuntu:24.04
+ARG RUNTIME_IMAGE=docker.io/library/ubuntu:24.04
+
+FROM ${BUILD_IMAGE} AS builder
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG LLAMA_CPP_REF=657e01125aa49577a62a5531fde24cbcc007006d
+ARG BUILD_JOBS=4
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        build-essential \
+        cmake \
+        git \
+        glslc \
+        libcurl4-openssl-dev \
+        libvulkan-dev \
+        ninja-build \
+        spirv-headers \
+        spirv-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+
+RUN git clone --filter=blob:none https://github.com/ggml-org/llama.cpp.git \
+    && cd llama.cpp \
+    && git checkout "${LLAMA_CPP_REF}" \
+    && cmake -S . -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DGGML_VULKAN=ON \
+        -DGGML_NATIVE=OFF \
+        -DLLAMA_CURL=ON \
+    && cmake --build build --parallel "${BUILD_JOBS}" \
+        --target llama-cli llama-server llama-bench
+
+FROM ${RUNTIME_IMAGE} AS runtime
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG LLAMA_CPP_REF=657e01125aa49577a62a5531fde24cbcc007006d
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+        ca-certificates \
+        libegl1 \
+        libcurl4 \
+        libgomp1 \
+        libvulkan1 \
+        libxext6 \
+        vulkan-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=builder /src/llama.cpp/build/bin/ /opt/llama.cpp/
+
+WORKDIR /models
+
+ENV LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    PATH=/opt/llama.cpp:$PATH \
+    LD_LIBRARY_PATH=/opt/llama.cpp \
+    LLAMA_CPP_REF=${LLAMA_CPP_REF}
+
+LABEL org.opencontainers.image.title="legacy-gpu-llm Vulkan runtime" \
+      org.opencontainers.image.description="Pinned llama.cpp Vulkan validation runtime" \
+      org.opencontainers.image.source="https://github.com/pitill0/legacy-gpu-llm"

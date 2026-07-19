@@ -1,0 +1,260 @@
+# Vulkan validation track
+
+## Status
+
+- Validation status: NVIDIA maintainer path validated
+- Runtime status: Container build, device discovery, smoke test, and benchmark completed
+- Hardware coverage: NVIDIA GeForce GTX 1060 6 GB with proprietary driver and NVIDIA CDI
+- Maintainer CUDA defaults: Unchanged
+- `llama.cpp` revision: `657e01125aa49577a62a5531fde24cbcc007006d`
+- AMD / Intel / Mesa coverage: Not yet validated
+
+## Objective
+
+The Vulkan track exists to make legacy-GPU validation accessible beyond the
+maintainer NVIDIA CUDA system. Its first goal is a repeatable contributor
+workflow, not a performance claim.
+
+The maintainer NVIDIA workflow now covers:
+
+1. host and Vulkan device discovery;
+2. a pinned Vulkan-enabled `llama.cpp` build;
+3. a conservative smoke test;
+4. a controlled benchmark;
+5. normalized evidence suitable for review and inclusion.
+
+Additional vendor and runtime paths remain intentionally unclaimed until
+contributor evidence is available.
+
+## Phase 0: host discovery
+
+Create a dedicated branch:
+
+```bash
+git switch -c feature/vulkan-validation
+```
+
+Install the host Vulkan tools provided by your distribution. The required
+discovery command is `vulkaninfo`; `lspci` and Podman are useful but optional at
+this stage.
+
+Run:
+
+```bash
+./scripts/check-host-vulkan
+```
+
+The command creates:
+
+```text
+vulkan-result/
+├── host.txt
+└── vulkan-device.txt
+```
+
+A custom output directory may be supplied:
+
+```bash
+./scripts/check-host-vulkan /tmp/my-vulkan-result
+```
+
+The discovery phase records:
+
+- operating system and kernel;
+- Podman version when available;
+- PCI display-device and kernel-driver information when `lspci` is available;
+- `/dev/dri` device nodes;
+- Vulkan ICD manifest paths;
+- `vulkaninfo --summary`.
+
+Do not publish the complete output without reviewing it. The files are designed
+to contain hardware and runtime data, but contributors remain responsible for
+removing unexpected local identifiers.
+
+## Backend-specific container paths
+
+Host discovery was completed before defining the first container contract.
+
+The validated path is currently limited to proprietary NVIDIA Vulkan through
+Podman and NVIDIA CDI. Mesa-based AMD and Intel systems commonly expose render
+nodes through `/dev/dri` and require a different userspace and ICD arrangement.
+Those paths must not be inferred from the NVIDIA result.
+
+Future contributor reports should establish the smallest explicit container
+contract for:
+
+- Mesa AMD/Intel;
+- other NVIDIA hardware;
+- other implementations only when evidence exists.
+
+## Acceptance criteria for Phase 0
+
+A host report is useful when:
+
+- `vulkaninfo --summary` completes successfully;
+- at least one physical Vulkan device is listed;
+- the active kernel driver can be identified;
+- ICD manifests are visible;
+- the contributor can share the two generated evidence files after review.
+
+Phase 0 does not prove that `llama.cpp` builds or runs with Vulkan.
+
+## Phase 0 result
+
+Phase 0 passed on the maintainer host. Host discovery identified the NVIDIA
+driver, Vulkan ICD, render node, Podman runtime, and NVIDIA CDI device required
+for the first explicit container path.
+
+The resulting implementation added:
+
+- `Containerfile.vulkan`;
+- `scripts/build-vulkan`;
+- `scripts/check-vulkan-container`;
+- `scripts/benchmark-vulkan`;
+- NVIDIA-specific runtime capabilities and CDI device injection.
+
+This result remains specific to the documented NVIDIA host and does not imply
+Mesa AMD or Intel support.
+
+## Phase 1: NVIDIA container build and device discovery
+
+The first runtime path is intentionally NVIDIA-specific because the maintainer
+host has provided direct evidence for this configuration:
+
+```text
+GPU:                         NVIDIA GeForce GTX 1060 6GB
+Kernel driver:               nvidia
+Vulkan driver:               NVIDIA 580.126.18
+Vulkan API:                  1.4.312
+NVIDIA Container Toolkit:    1.19.1
+Podman:                      6.0.1
+CDI device:                  nvidia.com/gpu=all
+DRM render node:             /dev/dri/renderD128
+Injected ICD:                /etc/vulkan/icd.d/nvidia_icd.json
+```
+
+This does not establish Mesa AMD or Intel support.
+
+Build the pinned Vulkan image:
+
+```bash
+./scripts/build-vulkan
+```
+
+Rootful Podman may be required on hosts where the NVIDIA CDI specification is
+available only to the rootful runtime:
+
+```bash
+sudo ./scripts/build-vulkan
+```
+
+Check device discovery inside the container:
+
+```bash
+./scripts/check-vulkan-container
+```
+
+Or, when using rootful Podman:
+
+```bash
+sudo ./scripts/check-vulkan-container
+```
+
+The check runs the container with:
+
+```text
+--device nvidia.com/gpu=all
+--security-opt=label=disable
+NVIDIA_DRIVER_CAPABILITIES=graphics,utility
+```
+
+It records the result in:
+
+```text
+vulkan-result/container-vulkan.txt
+```
+
+The Phase 1 check establishes only that:
+
+- the pinned `llama.cpp` revision builds with `GGML_VULKAN=ON`;
+- NVIDIA CDI injects the required device nodes and Vulkan ICD;
+- `vulkaninfo --summary` sees a physical GPU inside the container;
+- the pinned `llama-cli` and `llama-bench` executables start.
+
+It does not yet establish model loading, GPU offload, throughput, stability, or
+parity with CUDA.
+
+## Phase 1 acceptance criteria
+
+Phase 1 passes when:
+
+- the image builds without changing the existing `llama.cpp` pin;
+- the container reports the expected physical Vulkan device;
+- the NVIDIA ICD is visible in the container;
+- `llama-cli --version` succeeds;
+- `llama-bench --help` succeeds;
+- the complete output is retained in `container-vulkan.txt`.
+
+Phase 1 passed on the maintainer GTX 1060 6 GB. The following smoke test and
+controlled benchmark provide the first model-level Vulkan validation while
+remaining separate from the discovery check.
+
+<!-- vulkan-qwen25-reference-result -->
+
+## Qwen2.5 7B smoke test and benchmark
+
+The Vulkan container was validated with:
+
+- GPU: NVIDIA GeForce GTX 1060 6 GB;
+- driver: 580.126.18;
+- backend: `llama.cpp` Vulkan;
+- pinned `llama.cpp` revision:
+  `657e01125aa49577a62a5531fde24cbcc007006d`;
+- model: Qwen2.5 7B Instruct;
+- quantization: Q4_K_M;
+- split GGUF: two shards;
+- requested GPU layers: 99;
+- Flash Attention: off;
+- prompt batch size: 128;
+- micro-batch size: 64;
+- benchmark repetitions: 3.
+
+Run the reproducible benchmark with:
+
+```bash
+./scripts/benchmark-vulkan \
+  /absolute/path/to/qwen2.5-7b-instruct-q4_k_m-00001-of-00002.gguf
+```
+
+Every shard of a split GGUF must remain in the same directory. The script
+mounts that directory read-only and checks that the final shard exists before
+starting the container.
+
+### Maintainer result
+
+The reference run detected the GTX 1060 as `Vulkan0` with 5260 MiB free before
+model loading.
+
+Model placement:
+
+```text
+offloaded 29/29 layers to GPU
+CPU_Mapped model buffer size = 292.36 MiB
+Vulkan0 model buffer size = 4168.09 MiB
+Vulkan0 KV buffer size = 28.00 MiB
+Vulkan0 compute buffer size = 38.00 MiB
+```
+
+Measured performance:
+
+```text
+pp512: 151.15 ± 1.57 tokens/s
+tg128:  29.83 ± 0.02 tokens/s
+```
+
+A separate short generation test produced approximately 28.6 tokens/s, which
+is consistent with the controlled `tg128` benchmark.
+
+These measurements describe this exact maintainer-tested configuration. They
+must not be assumed to represent other GPUs, drivers, `llama.cpp` revisions,
+models, quantizations, or desktop VRAM conditions.
