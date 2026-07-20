@@ -7,9 +7,19 @@ Give older GPUs a second life running local LLMs with reproducible containers, h
 
 ## Why this project exists
 
-Most local-LLM guides assume recent hardware and generous VRAM. `legacy-gpu-llm` starts from a different question:
+Most local-LLM guides assume recent hardware and generous VRAM. Others stop
+when a model technically loads or produces a response.
 
-**What can older or modest hardware run reliably, and how can those results be reproduced?**
+`legacy-gpu-llm` starts from a more demanding question:
+
+> **We do not ask only "Can it run?"**
+>
+> **We ask "Can it run well?"**
+
+The project is not about fitting the largest possible model into an older GPU
+or treating a successful launch as proof of practical support. It is about
+finding configurations that provide useful, efficient, measurable, and
+reproducible results on constrained hardware.
 
 The project aims to collect:
 
@@ -20,6 +30,39 @@ The project aims to collect:
 - clearly labelled community results.
 
 “Legacy” does not mean useless or necessarily unsupported. It refers to hardware that is no longer considered high-end but can still provide useful local inference performance.
+
+## Project philosophy
+
+### Efficiency over mere compatibility
+
+Running a model is not the objective. Running it efficiently is.
+
+The useful result is the balance between model quality, prompt processing,
+generation speed, memory use, thermal stability, and sustained reliability.
+
+### Fit is not performance
+
+A model fitting into RAM or VRAM does not mean the system can execute it
+efficiently. Capacity is only one constraint; memory bandwidth, latency,
+offload behaviour, architecture, and data movement may become the real
+bottlenecks.
+
+### Measure, do not assume
+
+Recommendations should be supported by recorded evidence rather than isolated
+screenshots, undocumented settings, or claims that a configuration "works."
+
+### Reproducibility is part of the result
+
+Pinned revisions, exact commands, hardware details, runtime settings, and known
+limits are not incidental metadata. They are required for a result to be useful
+to anyone else.
+
+### Knowledge is the product
+
+Containers, scripts, profiles, and integrations are the laboratory. The lasting
+value of the project is the verified knowledge produced by systematic testing
+and, where possible, improvements contributed upstream.
 
 ## Current support
 
@@ -313,13 +356,16 @@ Additional `llama.cpp` arguments can be appended after the model path:
     └── vulkan-runtime.sh
 ```
 
-## Project principles
+## Working principles
 
-1. **Measured before claimed.** A profile must distinguish tested results from expectations.
-2. **Conservative defaults.** Stable settings matter more than impressive-looking maximums.
-3. **No model redistribution.** Users provide their own GGUF files and comply with each model licence.
-4. **Backend independence over time.** Version 0.1 starts with `llama.cpp`, but the repository name and profile concept are intentionally broader.
-5. **Community profiles are labelled.** A contributed profile is not automatically maintainer-verified.
+1. **Efficiency before spectacle.** The largest model that fits is not necessarily the best model the hardware can run.
+2. **Measured before claimed.** A profile must distinguish tested results from expectations.
+3. **Conservative defaults.** Stable, useful settings matter more than impressive-looking maximums.
+4. **Real-world usability.** Throughput is evaluated alongside prompt processing, memory pressure, stability, and practical model quality.
+5. **Reproducibility first.** Versions, commands, parameters, and environment details are part of every result.
+6. **No model redistribution.** Users provide their own GGUF files and comply with each model licence.
+7. **Backend independence over time.** The repository name and profile concept are intentionally broader than a single runtime or vendor.
+8. **Community profiles are labelled.** A contributed profile is not automatically maintainer-verified.
 
 ## Contributing
 
