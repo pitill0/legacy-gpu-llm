@@ -2,46 +2,49 @@
 
 set -eu
 
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=vulkan-runtime.sh
+. "$SCRIPT_DIR/vulkan-runtime.sh"
+
 IMAGE=${VULKAN_IMAGE:-localhost/legacy-gpu-llm:vulkan}
-GPU_DEVICE=${VULKAN_GPU_DEVICE:-nvidia.com/gpu=all}
 OUTPUT_DIR=${1:-vulkan-result}
 LOG_FILE=$OUTPUT_DIR/container-vulkan.txt
+EXPECTED_VULKAN_DEVICE=${EXPECTED_VULKAN_DEVICE:-}
 
+load_vulkan_runtime
 mkdir -p "$OUTPUT_DIR"
+vulkan_fix_output_ownership "$OUTPUT_DIR"
 
-if ! command -v podman >/dev/null 2>&1; then
-    printf 'ERROR: podman not found\n' >&2
-    exit 1
-fi
+command -v podman >/dev/null 2>&1 ||
+    vulkan_fail "podman not found"
 
-if ! podman image exists "$IMAGE"; then
-    printf 'ERROR: image not found: %s\n' "$IMAGE" >&2
-    printf 'Build it with: ./scripts/build-vulkan\n' >&2
-    exit 1
-fi
+podman image exists "$IMAGE" ||
+    vulkan_fail "image not found: $IMAGE (run ./scripts/build-vulkan first)"
 
 printf 'Checking Vulkan container\n'
 printf 'Image: %s\n' "$IMAGE"
-printf 'CDI device: %s\n' "$GPU_DEVICE"
+print_vulkan_runtime
 printf 'Log: %s\n\n' "$LOG_FILE"
 
+{
+    printf 'Runtime profile: %s\n' "$VULKAN_RUNTIME"
+    printf 'Runtime kind: %s\n' "$VULKAN_RUNTIME_KIND"
+    printf 'Device mapping: %s\n\n' "$VULKAN_DEVICE"
+} >"$LOG_FILE"
+
 set +e
-podman run --rm \
-    --device "$GPU_DEVICE" \
-    --security-opt=label=disable \
-    -e NVIDIA_DRIVER_CAPABILITIES=graphics,utility \
+vulkan_podman_run \
     "$IMAGE" \
     sh -eu -c '
         printf "== Image metadata ==\n"
         printf "LLAMA_CPP_REF=%s\n\n" "${LLAMA_CPP_REF:-unknown}"
 
-        printf "== NVIDIA and DRM devices ==\n"
-        ls -la /dev/nvidia* /dev/dri 2>/dev/null || true
+        printf "== GPU and DRM devices ==\n"
+        ls -la /dev/dri /dev/nvidia* 2>/dev/null || true
 
-        printf "\n== NVIDIA Vulkan ICD ==\n"
-        find /etc/vulkan /usr/share/vulkan \
-            -type f -name "*nvidia*.json" \
-            -print 2>/dev/null || true
+        printf "\n== Vulkan ICD manifests ==\n"
+        find /etc/vulkan /usr/local/share/vulkan /usr/share/vulkan \
+            -type f -name "*.json" -print 2>/dev/null | sort || true
 
         printf "\n== vulkaninfo --summary ==\n"
         vulkaninfo --summary
@@ -52,25 +55,30 @@ podman run --rm \
         printf "\n== llama-bench help and backend initialization ==\n"
         llama-bench --help >/dev/null
         printf "llama-bench executable started successfully\n"
-    ' >"$LOG_FILE" 2>&1
+    ' >>"$LOG_FILE" 2>&1
 STATUS=$?
 set -e
 
 cat "$LOG_FILE"
+vulkan_fix_output_ownership "$LOG_FILE"
 
-if [ "$STATUS" -ne 0 ]; then
-    printf '\nVulkan container check failed with status %s.\n' "$STATUS" >&2
-    exit "$STATUS"
-fi
+[ "$STATUS" -eq 0 ] ||
+    vulkan_fail "Vulkan container check failed with status $STATUS"
 
-if ! grep -F 'deviceName' "$LOG_FILE" >/dev/null 2>&1; then
-    printf '\nERROR: vulkaninfo did not report a physical device.\n' >&2
-    exit 1
-fi
+grep -E \
+    'deviceType[[:space:]]*= PHYSICAL_DEVICE_TYPE_(DISCRETE_GPU|INTEGRATED_GPU|VIRTUAL_GPU)' \
+    "$LOG_FILE" >/dev/null 2>&1 ||
+    vulkan_fail "vulkaninfo did not report a physical GPU"
 
-if ! grep -F 'NVIDIA GeForce GTX 1060 6GB' "$LOG_FILE" >/dev/null 2>&1; then
-    printf '\nWARN: expected maintainer GPU name was not found.\n' >&2
-    printf '      This may be valid on a contributor host; inspect %s.\n' "$LOG_FILE" >&2
+grep -E \
+    'ggml_vulkan: Found [1-9][0-9]* Vulkan devices:' \
+    "$LOG_FILE" >/dev/null 2>&1 ||
+    vulkan_fail "llama.cpp did not initialize a Vulkan GPU device"
+
+if [ -n "$EXPECTED_VULKAN_DEVICE" ] &&
+   ! grep -F "$EXPECTED_VULKAN_DEVICE" "$LOG_FILE" >/dev/null 2>&1; then
+    printf '\nWARN: expected device name was not found: %s\n' "$EXPECTED_VULKAN_DEVICE" >&2
+    printf '      Inspect %s before sharing the result.\n' "$LOG_FILE" >&2
 fi
 
 printf '\nVulkan container discovery passed.\n'

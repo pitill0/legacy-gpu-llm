@@ -2,8 +2,11 @@
 
 set -eu
 
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck source=vulkan-runtime.sh
+. "$SCRIPT_DIR/vulkan-runtime.sh"
+
 IMAGE_NAME=${IMAGE_NAME:-localhost/legacy-gpu-llm:vulkan}
-GPU_DEVICE=${GPU_DEVICE:-nvidia.com/gpu=all}
 N_GPU_LAYERS=${N_GPU_LAYERS:-99}
 BATCH_SIZE=${BATCH_SIZE:-128}
 UBATCH_SIZE=${UBATCH_SIZE:-64}
@@ -13,6 +16,8 @@ N_PROMPT=${N_PROMPT:-512}
 N_GEN=${N_GEN:-128}
 REPETITIONS=${REPETITIONS:-3}
 OUTPUT_DIR=${OUTPUT_DIR:-vulkan-result}
+
+load_vulkan_runtime
 
 fail() {
   printf 'error: %s\n' "$*" >&2
@@ -44,6 +49,7 @@ MODEL_DIR=$(dirname -- "$MODEL")
 MODEL_FILE=$(basename -- "$MODEL")
 
 mkdir -p "$OUTPUT_DIR"
+vulkan_fix_output_ownership "$OUTPUT_DIR"
 
 case "$MODEL_FILE" in
 *-00001-of-*.gguf)
@@ -60,26 +66,27 @@ esac
 TIMESTAMP=$(date -u +%Y%m%dT%H%M%SZ)
 LOG_FILE="$OUTPUT_DIR/vulkan-benchmark-$TIMESTAMP.txt"
 
-printf '%s\n' \
-  "Vulkan benchmark" \
-  "Image: $IMAGE_NAME" \
-  "Model: $MODEL" \
-  "CDI device: $GPU_DEVICE" \
-  "GPU layers: $N_GPU_LAYERS" \
-  "Prompt tokens: $N_PROMPT" \
-  "Generation tokens: $N_GEN" \
-  "Batch: $BATCH_SIZE" \
-  "Micro-batch: $UBATCH_SIZE" \
-  "Flash Attention: $FLASH_ATTENTION" \
-  "Threads: $THREADS" \
-  "Repetitions: $REPETITIONS" \
-  "Log: $LOG_FILE" \
-  ""
+{
+  printf '%s\n' \
+    "Vulkan benchmark" \
+    "Image: $IMAGE_NAME" \
+    "Model: $MODEL" \
+    "Runtime profile: $VULKAN_RUNTIME" \
+    "Runtime kind: $VULKAN_RUNTIME_KIND" \
+    "Device mapping: $VULKAN_DEVICE" \
+    "GPU layers: $N_GPU_LAYERS" \
+    "Prompt tokens: $N_PROMPT" \
+    "Generation tokens: $N_GEN" \
+    "Batch: $BATCH_SIZE" \
+    "Micro-batch: $UBATCH_SIZE" \
+    "Flash Attention: $FLASH_ATTENTION" \
+    "Threads: $THREADS" \
+    "Repetitions: $REPETITIONS" \
+    "Log: $LOG_FILE" \
+    ""
+} | tee "$LOG_FILE"
 
-podman run --rm \
-  --device "$GPU_DEVICE" \
-  --security-opt=label=disable \
-  --env NVIDIA_DRIVER_CAPABILITIES=graphics,utility \
+vulkan_podman_run \
   --volume "$MODEL_DIR:/models:ro" \
   --entrypoint /opt/llama.cpp/llama-bench \
   "$IMAGE_NAME" \
@@ -94,7 +101,7 @@ podman run --rm \
   --repetitions "$REPETITIONS" \
   --verbose \
   "$@" \
-  2>&1 | tee "$LOG_FILE"
+  2>&1 | tee -a "$LOG_FILE"
 
 grep -q 'offloaded [0-9][0-9]*/[0-9][0-9]* layers to GPU' "$LOG_FILE" ||
   fail "benchmark completed without explicit GPU offload evidence"
@@ -104,6 +111,8 @@ grep -q "pp$N_PROMPT" "$LOG_FILE" ||
 
 grep -q "tg$N_GEN" "$LOG_FILE" ||
   printf 'warning: expected tg%s benchmark row was not found\n' "$N_GEN" >&2
+
+vulkan_fix_output_ownership "$LOG_FILE"
 
 printf '\nVulkan benchmark completed.\n'
 printf 'Results saved to %s\n' "$LOG_FILE"

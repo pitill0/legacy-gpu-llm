@@ -2,12 +2,12 @@
 
 ## Status
 
-- Validation status: NVIDIA maintainer path validated
-- Runtime status: Container build, device discovery, smoke test, and benchmark completed
-- Hardware coverage: NVIDIA GeForce GTX 1060 6 GB with proprietary driver and NVIDIA CDI
+- Validation status: NVIDIA model path validated; AMD RADV discovery validated
+- Runtime status: NVIDIA benchmark completed; AMD container discovery completed
+- Hardware coverage: NVIDIA GeForce GTX 1060 6 GB and AMD Radeon RX 7800 XT
 - Maintainer CUDA defaults: Unchanged
 - `llama.cpp` revision: `657e01125aa49577a62a5531fde24cbcc007006d`
-- AMD / Intel / Mesa coverage: Not yet validated
+- AMD / Intel / Mesa coverage: RX 7800 XT RADV discovery validated; model offload not yet tested
 
 ## Objective
 
@@ -25,6 +25,13 @@ The maintainer NVIDIA workflow now covers:
 
 Additional vendor and runtime paths remain intentionally unclaimed until
 contributor evidence is available.
+
+The shared Vulkan runtime image includes the Ubuntu `mesa-vulkan-drivers`
+package so the `mesa-dri` profile has a userspace RADV ICD available inside the
+container. Contributor evidence from an AMD Radeon RX 7800 XT confirmed host
+discovery, render-node passthrough, RADV device discovery, and `llama.cpp`
+Vulkan backend initialization. Model loading, GPU offload, throughput, and
+stability on AMD remain unvalidated.
 
 ## Phase 0: host discovery
 
@@ -70,6 +77,12 @@ The discovery phase records:
 Do not publish the complete output without reviewing it. The files are designed
 to contain hardware and runtime data, but contributors remain responsible for
 removing unexpected local identifiers.
+
+`scripts/collect-vulkan-result` creates shareable copies and automatically
+redacts Vulkan `deviceUUID` and `driverUUID` values. It intentionally retains
+the GPU name, PCI identifiers, distribution, kernel, driver versions, runtime
+profile, and repository commit because those fields are required to interpret
+the result.
 
 ## Backend-specific container paths
 
@@ -258,3 +271,41 @@ is consistent with the controlled `tg128` benchmark.
 These measurements describe this exact maintainer-tested configuration. They
 must not be assumed to represent other GPUs, drivers, `llama.cpp` revisions,
 models, quantizations, or desktop VRAM conditions.
+
+<!-- vulkan-runtime-profiles -->
+
+## Runtime profiles and contributor evidence
+
+The Vulkan image is shared across vendors. Device passthrough is selected at
+runtime through profiles under `profiles/vulkan/`.
+
+The default remains the maintainer-tested NVIDIA CDI path:
+
+```bash
+./scripts/check-vulkan-container
+./scripts/benchmark-vulkan /absolute/path/to/model.gguf
+```
+
+The candidate Mesa/DRI path is selected explicitly:
+
+```bash
+VULKAN_RUNTIME=mesa-dri ./scripts/check-vulkan-container
+```
+
+For rootless Podman, the Mesa profile preserves supplementary groups with
+`--group-add keep-groups` and passes the selected DRM render node into the
+container. This path has been validated for container discovery and backend
+initialization on an AMD Radeon RX 7800 XT using RADV. It does not yet establish
+model offload, benchmark performance, or wider AMD and Intel compatibility.
+
+A contributor can collect host-only evidence without building the image:
+
+```bash
+./scripts/check-host-vulkan
+./scripts/collect-vulkan-result
+```
+
+After container discovery or benchmarking, running the collector again includes
+the additional recognized logs. The resulting archive contains metadata and
+evidence files only; model files are never included. Contributors must still
+review the archive before sharing it.
