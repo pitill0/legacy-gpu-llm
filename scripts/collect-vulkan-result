@@ -58,10 +58,20 @@ if ! find "$STAGING/evidence" -type f -print -quit | grep -q .; then
     exit 1
 fi
 
+RUNTIME_PROFILE=${VULKAN_RUNTIME:-}
+if [ -z "$RUNTIME_PROFILE" ] &&
+   [ -f "$OUTPUT_DIR/container-vulkan.txt" ]; then
+    RUNTIME_PROFILE=$(
+        sed -n 's/^Runtime profile:[[:space:]]*//p'             "$OUTPUT_DIR/container-vulkan.txt" |
+        head -n 1
+    )
+fi
+RUNTIME_PROFILE=${RUNTIME_PROFILE:-not-recorded}
+
 {
     printf 'legacy-gpu-llm Vulkan evidence bundle\n'
     printf 'Created (UTC): %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    printf 'Runtime profile: %s\n' "${VULKAN_RUNTIME:-not-recorded}"
+    printf 'Runtime profile: %s\n' "$RUNTIME_PROFILE"
     printf 'Sanitization: deviceUUID and driverUUID redacted in bundled copies\n'
     printf 'Archive contents:\n'
     for file in "$STAGING"/evidence/*; do

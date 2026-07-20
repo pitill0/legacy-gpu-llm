@@ -2,12 +2,12 @@
 
 ## Status
 
-- Validation status: NVIDIA maintainer path validated
-- Runtime status: Container build, device discovery, smoke test, and benchmark completed
-- Hardware coverage: NVIDIA GeForce GTX 1060 6 GB with proprietary driver and NVIDIA CDI
+- Validation status: NVIDIA model path validated; AMD RADV discovery validated
+- Runtime status: NVIDIA benchmark completed; AMD container discovery completed
+- Hardware coverage: NVIDIA GeForce GTX 1060 6 GB and AMD Radeon RX 7800 XT
 - Maintainer CUDA defaults: Unchanged
 - `llama.cpp` revision: `657e01125aa49577a62a5531fde24cbcc007006d`
-- AMD / Intel / Mesa coverage: Not yet validated
+- AMD / Intel / Mesa coverage: RX 7800 XT RADV discovery validated; model offload not yet tested
 
 ## Objective
 
@@ -27,10 +27,11 @@ Additional vendor and runtime paths remain intentionally unclaimed until
 contributor evidence is available.
 
 The shared Vulkan runtime image includes the Ubuntu `mesa-vulkan-drivers`
-package so the candidate `mesa-dri` profile has a userspace RADV ICD available
-inside the container. RADV is not considered supported by this project until a
-contributor result confirms device discovery and model offload on real AMD
-hardware.
+package so the `mesa-dri` profile has a userspace RADV ICD available inside the
+container. Contributor evidence from an AMD Radeon RX 7800 XT confirmed host
+discovery, render-node passthrough, RADV device discovery, and `llama.cpp`
+Vulkan backend initialization. Model loading, GPU offload, throughput, and
+stability on AMD remain unvalidated.
 
 ## Phase 0: host discovery
 
@@ -292,9 +293,10 @@ VULKAN_RUNTIME=mesa-dri ./scripts/check-vulkan-container
 ```
 
 For rootless Podman, the Mesa profile preserves supplementary groups with
-`--group-add keep-groups` and passes `/dev/dri` into the container. This path is
-not considered supported until real AMD or Intel contributor evidence has been
-reviewed.
+`--group-add keep-groups` and passes the selected DRM render node into the
+container. This path has been validated for container discovery and backend
+initialization on an AMD Radeon RX 7800 XT using RADV. It does not yet establish
+model offload, benchmark performance, or wider AMD and Intel compatibility.
 
 A contributor can collect host-only evidence without building the image:
 
