@@ -33,6 +33,30 @@ discovery, render-node passthrough, RADV device discovery, and `llama.cpp`
 Vulkan backend initialization. Model loading, GPU offload, throughput, and
 stability on AMD remain unvalidated.
 
+## Validation flow
+
+```mermaid
+flowchart TD
+    A[Host Vulkan discovery] --> B[Build pinned Vulkan image]
+    B --> C{Select runtime profile}
+    C -->|nvidia-cdi| D[NVIDIA CDI device injection]
+    C -->|mesa-dri| E[DRM render-node passthrough]
+    D --> F[Container Vulkan discovery]
+    E --> F
+    F --> G{Physical GPU and llama.cpp backend found?}
+    G -->|No| H[Report failure with evidence]
+    G -->|Yes| I[Container discovery validated]
+    I --> J{Model available?}
+    J -->|No| K[Collect sanitized discovery evidence]
+    J -->|Yes| L[Optional model offload and benchmark]
+    L --> M[Collect sanitized benchmark evidence]
+    K --> N[Submit hardware validation report]
+    M --> N
+```
+
+The discovery path is a complete and useful contribution on its own. A model
+benchmark extends the evidence but is not required for a hardware report.
+
 ## Phase 0: host discovery
 
 Create a dedicated branch:

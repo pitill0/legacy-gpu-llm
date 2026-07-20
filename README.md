@@ -260,6 +260,9 @@ Additional `llama.cpp` arguments can be appended after the model path:
 
 ```text
 .
+├── .github/
+│   └── ISSUE_TEMPLATE/
+│       └── vulkan-hardware-validation.yml
 ├── Containerfile
 ├── Containerfile.vulkan
 ├── LICENSE
@@ -276,16 +279,20 @@ Additional `llama.cpp` arguments can be appended after the model path:
 │       ├── entrypoint.sh
 │       └── opencode.json
 ├── docs/
-│   ├── validation-standard.md
 │   ├── adding-a-profile.md
 │   ├── troubleshooting.md
+│   ├── validation-standard.md
 │   ├── validation.md
+│   ├── vulkan-contributor-test.md
 │   └── vulkan-validation.md
 ├── profiles/
-│   └── nvidia/pascal/gtx-1060-6gb/
-│       ├── README.md
-│       ├── benchmarks.md
-│       └── profile.env
+│   ├── nvidia/pascal/gtx-1060-6gb/
+│   │   ├── README.md
+│   │   ├── benchmarks.md
+│   │   └── profile.env
+│   └── vulkan/
+│       ├── mesa-dri.env
+│       └── nvidia-cdi.env
 └── scripts/
     ├── benchmark
     ├── benchmark-vulkan
@@ -296,11 +303,13 @@ Additional `llama.cpp` arguments can be appended after the model path:
     ├── check-host
     ├── check-host-vulkan
     ├── check-vulkan-container
+    ├── collect-vulkan-result
     ├── common.sh
     ├── run-aider
     ├── run-cli
     ├── run-opencode
-    └── run-server
+    ├── run-server
+    └── vulkan-runtime.sh
 ```
 
 ## Project principles
