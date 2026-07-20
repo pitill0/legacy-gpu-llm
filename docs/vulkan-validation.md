@@ -26,6 +26,12 @@ The maintainer NVIDIA workflow now covers:
 Additional vendor and runtime paths remain intentionally unclaimed until
 contributor evidence is available.
 
+The shared Vulkan runtime image includes the Ubuntu `mesa-vulkan-drivers`
+package so the candidate `mesa-dri` profile has a userspace RADV ICD available
+inside the container. RADV is not considered supported by this project until a
+contributor result confirms device discovery and model offload on real AMD
+hardware.
+
 ## Phase 0: host discovery
 
 Create a dedicated branch:
@@ -70,6 +76,12 @@ The discovery phase records:
 Do not publish the complete output without reviewing it. The files are designed
 to contain hardware and runtime data, but contributors remain responsible for
 removing unexpected local identifiers.
+
+`scripts/collect-vulkan-result` creates shareable copies and automatically
+redacts Vulkan `deviceUUID` and `driverUUID` values. It intentionally retains
+the GPU name, PCI identifiers, distribution, kernel, driver versions, runtime
+profile, and repository commit because those fields are required to interpret
+the result.
 
 ## Backend-specific container paths
 

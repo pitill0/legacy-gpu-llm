@@ -48,6 +48,7 @@ RUN apt-get update \
         libcurl4 \
         libgomp1 \
         libvulkan1 \
+        mesa-vulkan-drivers \
         libxext6 \
         vulkan-tools \
     && rm -rf /var/lib/apt/lists/*

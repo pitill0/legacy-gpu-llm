@@ -29,18 +29,28 @@ trap 'rm -rf "$STAGING"' EXIT HUP INT TERM
 
 mkdir -p "$STAGING/evidence"
 
+sanitize_evidence() {
+    source_file=$1
+    destination_file=$2
+
+    sed -E \
+        -e 's/^([[:space:]]*deviceUUID[[:space:]]*=).*/\1 [redacted]/' \
+        -e 's/^([[:space:]]*driverUUID[[:space:]]*=).*/\1 [redacted]/' \
+        "$source_file" >"$destination_file"
+}
+
 for file in \
     host.txt \
     vulkan-device.txt \
     container-vulkan.txt
 do
     [ ! -f "$OUTPUT_DIR/$file" ] ||
-        cp "$OUTPUT_DIR/$file" "$STAGING/evidence/$file"
+        sanitize_evidence "$OUTPUT_DIR/$file" "$STAGING/evidence/$file"
 done
 
 for file in "$OUTPUT_DIR"/vulkan-benchmark-*.txt; do
     [ -f "$file" ] || continue
-    cp "$file" "$STAGING/evidence/"
+    sanitize_evidence "$file" "$STAGING/evidence/$(basename -- "$file")"
 done
 
 if ! find "$STAGING/evidence" -type f -print -quit | grep -q .; then
@@ -52,6 +62,7 @@ fi
     printf 'legacy-gpu-llm Vulkan evidence bundle\n'
     printf 'Created (UTC): %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     printf 'Runtime profile: %s\n' "${VULKAN_RUNTIME:-not-recorded}"
+    printf 'Sanitization: deviceUUID and driverUUID redacted in bundled copies\n'
     printf 'Archive contents:\n'
     for file in "$STAGING"/evidence/*; do
         [ -f "$file" ] || continue
