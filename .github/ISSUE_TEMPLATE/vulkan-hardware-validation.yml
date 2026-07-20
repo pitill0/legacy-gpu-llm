@@ -79,7 +79,7 @@ body:
     id: command
     attributes:
       label: Exact command used
-      placeholder: doas env VULKAN_RUNTIME=mesa-dri ./scripts/check-vulkan-container
+      placeholder: "doas sh -c 'VULKAN_RUNTIME=mesa-dri ./scripts/check-vulkan-container'"
     validations:
       required: true
 

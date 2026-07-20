@@ -45,25 +45,11 @@ When rootful Podman is required, preserve the runtime selection explicitly.
 With `sudo`:
 
 ```bash
-sudo VULKAN_RUNTIME=mesa-dri   ./scripts/check-vulkan-container
+sudo VULKAN_RUNTIME=mesa-dri \
+  ./scripts/check-vulkan-container
 ```
 
-With `doas`:
-
-```bash
-doas sh -c '
-  VULKAN_RUNTIME=mesa-dri   ./scripts/check-vulkan-container
-'
-```
-
-Do not use:
-
-```bash
-VULKAN_RUNTIME=mesa-dri doas ./scripts/check-vulkan-container
-```
-
-Many `doas` configurations discard environment variables defined before
-privilege escalation. Define the runtime inside the privileged shell instead:
+With `doas`, define the runtime inside the privileged shell:
 
 ```bash
 doas sh -c '
@@ -71,6 +57,15 @@ doas sh -c '
   ./scripts/check-vulkan-container
 '
 ```
+
+Do not place the variable before `doas`:
+
+```bash
+VULKAN_RUNTIME=mesa-dri doas ./scripts/check-vulkan-container
+```
+
+Many `doas` configurations discard environment variables defined before
+privilege escalation.
 
 Confirm that the script header reports:
 
@@ -93,13 +88,15 @@ This level is optional. It requires a locally supplied GGUF model and does not
 download or redistribute models.
 
 ```bash
-VULKAN_RUNTIME=mesa-dri   ./scripts/benchmark-vulkan /absolute/path/to/model.gguf
+VULKAN_RUNTIME=mesa-dri \
+  ./scripts/benchmark-vulkan /absolute/path/to/model.gguf
 ```
 
 For rootful Podman:
 
 ```bash
-sudo VULKAN_RUNTIME=mesa-dri   ./scripts/benchmark-vulkan /absolute/path/to/model.gguf
+sudo VULKAN_RUNTIME=mesa-dri \
+  ./scripts/benchmark-vulkan /absolute/path/to/model.gguf
 ```
 
 For split GGUF files, keep every shard in the same directory and pass the first
