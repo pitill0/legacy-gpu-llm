@@ -3,7 +3,7 @@
 Give older GPUs a second life running local LLMs with reproducible containers, hardware profiles, and practical low-VRAM configurations.
 
 > [!IMPORTANT]
-> Version 0.1.0 is intentionally narrow. It documents and automates one configuration tested by the maintainer: NVIDIA GeForce GTX 1060 6 GB (Pascal, compute capability 6.1), Podman, NVIDIA CDI, CUDA, and `llama.cpp`.
+> Version 0.2.0 keeps the NVIDIA GeForce GTX 1060 6 GB CUDA profile as the primary maintainer-tested configuration while adding evidence-scoped Vulkan validation, experimental coding-model tracks, and optional OpenCode and Aider integrations. Contributor results validate only the reported hardware and software combination; they do not imply universal vendor or GPU support.
 
 ## Why this project exists
 
@@ -239,7 +239,7 @@ Useful variables include:
 
 | Variable | Default | Purpose |
 |---|---:|---|
-| `IMAGE_NAME` | `localhost/legacy-gpu-llm:0.1.0` | Local container image |
+| `IMAGE_NAME` | `localhost/legacy-gpu-llm:0.2.0` | Local container image |
 | `LLAMA_CPP_REF` | `657e01125aa49577a62a5531fde24cbcc007006d` | Tested `llama.cpp` revision |
 | `CUDA_ARCHITECTURES` | `61` | CUDA architecture passed to CMake |
 | `N_GPU_LAYERS` | `99` | Layers offloaded to the GPU |
@@ -265,6 +265,7 @@ Additional `llama.cpp` arguments can be appended after the model path:
 │       └── vulkan-hardware-validation.yml
 ├── Containerfile
 ├── Containerfile.vulkan
+├── CHANGELOG.md
 ├── LICENSE
 ├── README.md
 ├── VERSION
