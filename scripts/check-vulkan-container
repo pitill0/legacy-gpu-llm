@@ -65,8 +65,11 @@ vulkan_fix_output_ownership "$LOG_FILE"
 [ "$STATUS" -eq 0 ] ||
     vulkan_fail "Vulkan container check failed with status $STATUS"
 
-grep -F 'deviceName' "$LOG_FILE" >/dev/null 2>&1 ||
-    vulkan_fail "vulkaninfo did not report a physical device"
+grep -E 'deviceType[[:space:]]*= PHYSICAL_DEVICE_TYPE_(DISCRETE_GPU|INTEGRATED_GPU|VIRTUAL_GPU)'     "$LOG_FILE" >/dev/null 2>&1 ||
+    vulkan_fail "vulkaninfo did not report a physical GPU"
+
+grep -E 'ggml_vulkan: Found [1-9][0-9]* Vulkan devices:'     "$LOG_FILE" >/dev/null 2>&1 ||
+    vulkan_fail "llama.cpp did not initialize a Vulkan GPU device"
 
 if [ -n "$EXPECTED_VULKAN_DEVICE" ] &&
    ! grep -F "$EXPECTED_VULKAN_DEVICE" "$LOG_FILE" >/dev/null 2>&1; then

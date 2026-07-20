@@ -1,0 +1,127 @@
+name: Vulkan hardware validation
+description: Share reproducible Vulkan discovery or benchmark evidence from a GPU
+title: "[Vulkan] "
+labels:
+  - hardware-validation
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing `legacy-gpu-llm`.
+
+        A model download is not required. Host and container discovery results are useful on their own. Please follow `docs/vulkan-contributor-test.md` and attach the generated evidence bundle.
+
+  - type: dropdown
+    id: validation_level
+    attributes:
+      label: Highest completed validation level
+      options:
+        - Host discovery only
+        - Container discovery
+        - Model loading / benchmark
+        - Failed before completion
+    validations:
+      required: true
+
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU model
+      placeholder: AMD Radeon RX 7800 XT
+    validations:
+      required: true
+
+  - type: input
+    id: vram
+    attributes:
+      label: VRAM
+      placeholder: 16 GB or unknown
+    validations:
+      required: true
+
+  - type: input
+    id: distribution
+    attributes:
+      label: Linux distribution
+      placeholder: CRUX 3.8, Fedora 42, Ubuntu 24.04
+    validations:
+      required: true
+
+  - type: input
+    id: kernel
+    attributes:
+      label: Kernel version
+      placeholder: 7.1.1
+    validations:
+      required: true
+
+  - type: input
+    id: driver
+    attributes:
+      label: Kernel and Vulkan driver
+      placeholder: amdgpu + RADV Mesa 26.1.5
+    validations:
+      required: true
+
+  - type: dropdown
+    id: runtime_profile
+    attributes:
+      label: Runtime profile
+      options:
+        - mesa-dri
+        - nvidia-cdi
+        - Other
+        - Not reached
+    validations:
+      required: true
+
+  - type: input
+    id: command
+    attributes:
+      label: Exact command used
+      placeholder: doas env VULKAN_RUNTIME=mesa-dri ./scripts/check-vulkan-container
+    validations:
+      required: true
+
+  - type: textarea
+    id: result
+    attributes:
+      label: Result summary
+      description: State what passed or failed. Include complete terminal output for failures.
+      placeholder: Container discovery passed and llama.cpp selected the physical AMD GPU.
+    validations:
+      required: true
+
+  - type: textarea
+    id: benchmark
+    attributes:
+      label: Optional model and benchmark details
+      description: Leave blank when no model was tested.
+      placeholder: Model, quantization, GPU offload, pp/tg results, and settings.
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence bundle
+      description: Drag and drop the generated vulkan-evidence-*.tar.gz file here.
+      placeholder: Attach the archive here.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: review
+    attributes:
+      label: Privacy review
+      options:
+        - label: I reviewed the archive contents before attaching it.
+          required: true
+        - label: I understand that GPU, PCI, OS, kernel, and driver information remain in the evidence bundle.
+          required: true
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Evidence scope
+      options:
+        - label: I understand that one successful result validates only this reported hardware and software combination.
+          required: true

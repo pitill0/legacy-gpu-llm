@@ -28,8 +28,9 @@ The project aims to collect:
 | NVIDIA GTX 1060 6 GB | `llama.cpp` CUDA | Podman + NVIDIA CDI | Maintainer tested |
 | NVIDIA GTX 1060 6 GB | `llama.cpp` Vulkan | Podman + NVIDIA CDI | Maintainer tested |
 | Other NVIDIA Pascal GPUs | `llama.cpp` CUDA | Podman + NVIDIA CDI | Unverified |
+| AMD RX 7800 XT | `llama.cpp` Vulkan discovery | Podman + Mesa/RADV | Contributor validated |
 | Other Vulkan-capable GPUs | `llama.cpp` Vulkan | Backend-specific runtime | Unverified |
-| AMD / Intel GPUs | Not defined yet | Not defined yet | Not supported yet |
+| Other AMD / Intel GPUs | `llama.cpp` Vulkan | Mesa/DRI candidate path | Unverified |
 
 ## Tested host
 
@@ -210,10 +211,15 @@ profile on the maintainer GTX 1060 6 GB. The pinned container build detects the
 GPU through NVIDIA CDI, loads the split Qwen2.5 7B Instruct Q4_K_M model with
 full `29/29` GPU offload, and provides a reproducible `llama-bench` workflow.
 
-This result does not establish AMD, Intel, Mesa, or other NVIDIA hardware
-support. Those paths remain contributor-validation targets.
+The NVIDIA model path is maintainer validated. Contributor evidence also
+validated host discovery, DRM render-node passthrough, RADV device discovery,
+and `llama.cpp` Vulkan backend initialization on an AMD Radeon RX 7800 XT.
+Model loading, GPU offload, throughput, and wider AMD or Intel compatibility
+remain contributor-validation targets.
 
-See [`docs/vulkan-validation.md`](docs/vulkan-validation.md).
+See [`docs/vulkan-validation.md`](docs/vulkan-validation.md) for the evidence
+status and [`docs/vulkan-contributor-test.md`](docs/vulkan-contributor-test.md)
+for the public test workflow.
 
 ## Configuration
 
@@ -320,7 +326,9 @@ The most useful future contributions are reproducible hardware profiles with:
 Read [`docs/validation-standard.md`](docs/validation-standard.md) and choose
 a template from [`results/templates/`](results/templates/) before submitting
 results. Read [`docs/adding-a-profile.md`](docs/adding-a-profile.md) before
-proposing a new profile.
+proposing a new profile. Vulkan hardware reports can start with the lightweight
+[`Vulkan contributor test`](docs/vulkan-contributor-test.md); model download and
+benchmarking are optional.
 
 ## Security and privacy
 
