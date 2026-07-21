@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Contributor benchmark evidence for the AMD Radeon RX 7800 XT using the
+  `mesa-dri` Vulkan runtime, Qwen2.5 7B Instruct Q4_K_M, full `29/29` GPU-layer
+  offload, and controlled `pp512` / `tg128` measurements.
+- A dedicated result document defining the exact configuration, measured
+  performance, comparison boundaries, and unvalidated application scenarios.
+
+### Changed
+
+- Updated the Vulkan support status from AMD discovery-only evidence to
+  contributor benchmark validation for the tested RX 7800 XT configuration.
+
 ## [0.2.0] - 2026-07-20
 
 ### Added

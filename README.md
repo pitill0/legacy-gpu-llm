@@ -71,9 +71,14 @@ and, where possible, improvements contributed upstream.
 | NVIDIA GTX 1060 6 GB | `llama.cpp` CUDA | Podman + NVIDIA CDI | Maintainer tested |
 | NVIDIA GTX 1060 6 GB | `llama.cpp` Vulkan | Podman + NVIDIA CDI | Maintainer tested |
 | Other NVIDIA Pascal GPUs | `llama.cpp` CUDA | Podman + NVIDIA CDI | Unverified |
-| AMD RX 7800 XT | `llama.cpp` Vulkan discovery | Podman + Mesa/RADV | Contributor validated |
+| AMD RX 7800 XT | `llama.cpp` Vulkan | Podman + Mesa/RADV | Contributor benchmark validated |
 | Other Vulkan-capable GPUs | `llama.cpp` Vulkan | Backend-specific runtime | Unverified |
 | Other AMD / Intel GPUs | `llama.cpp` Vulkan | Mesa/DRI candidate path | Unverified |
+
+The RX 7800 XT result includes model loading, full `29/29` GPU-layer offload,
+and a controlled Qwen2.5 7B Instruct Q4_K_M benchmark. It does not yet validate
+interactive coding-agent use or long-running application stability. See
+[AMD Radeon RX 7800 XT Vulkan benchmark](docs/amd-rx7800xt-vulkan-benchmark.md).
 
 ## Tested host
 
@@ -324,6 +329,7 @@ Additional `llama.cpp` arguments can be appended after the model path:
 │       └── opencode.json
 ├── docs/
 │   ├── adding-a-profile.md
+│   ├── amd-rx7800xt-vulkan-benchmark.md
 │   ├── troubleshooting.md
 │   ├── validation-standard.md
 │   ├── validation.md
