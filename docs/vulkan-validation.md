@@ -2,12 +2,12 @@
 
 ## Status
 
-- Validation status: NVIDIA model path validated; AMD RADV discovery validated
-- Runtime status: NVIDIA benchmark completed; AMD container discovery completed
+- Validation status: NVIDIA and AMD RX 7800 XT model paths benchmark validated
+- Runtime status: NVIDIA CDI and AMD Mesa/RADV controlled benchmarks completed
 - Hardware coverage: NVIDIA GeForce GTX 1060 6 GB and AMD Radeon RX 7800 XT
 - Maintainer CUDA defaults: Unchanged
 - `llama.cpp` revision: `657e01125aa49577a62a5531fde24cbcc007006d`
-- AMD / Intel / Mesa coverage: RX 7800 XT RADV discovery validated; model offload not yet tested
+- AMD / Intel / Mesa coverage: RX 7800 XT full model offload and benchmark validated; wider AMD and Intel coverage remains unverified
 
 ## Objective
 
@@ -29,9 +29,13 @@ contributor evidence is available.
 The shared Vulkan runtime image includes the Ubuntu `mesa-vulkan-drivers`
 package so the `mesa-dri` profile has a userspace RADV ICD available inside the
 container. Contributor evidence from an AMD Radeon RX 7800 XT confirmed host
-discovery, render-node passthrough, RADV device discovery, and `llama.cpp`
-Vulkan backend initialization. Model loading, GPU offload, throughput, and
-stability on AMD remain unvalidated.
+discovery, render-node passthrough, RADV device discovery, `llama.cpp` Vulkan
+backend initialization, Qwen2.5 7B Instruct Q4_K_M model loading, full `29/29`
+GPU-layer offload, and controlled `pp512` / `tg128` benchmark execution.
+
+This evidence validates the recorded benchmark configuration only. Interactive
+use, coding-agent integrations, extended sessions, and wider AMD or Intel
+compatibility remain unvalidated.
 
 ## Validation flow
 
@@ -112,17 +116,15 @@ the result.
 
 Host discovery was completed before defining the first container contract.
 
-The validated path is currently limited to proprietary NVIDIA Vulkan through
-Podman and NVIDIA CDI. Mesa-based AMD and Intel systems commonly expose render
-nodes through `/dev/dri` and require a different userspace and ICD arrangement.
-Those paths must not be inferred from the NVIDIA result.
+The repository now contains two evidence-backed Vulkan runtime paths:
 
-Future contributor reports should establish the smallest explicit container
-contract for:
+- proprietary NVIDIA Vulkan through Podman and NVIDIA CDI;
+- AMD RADV through the explicit Mesa/DRI render-node profile.
 
-- Mesa AMD/Intel;
-- other NVIDIA hardware;
-- other implementations only when evidence exists.
+The AMD result is specific to the contributed RX 7800 XT system and must not be
+generalized to other AMD or Intel GPUs. Future contributor reports should
+continue establishing the smallest explicit container contract for each
+additional hardware, driver, and runtime combination.
 
 ## Acceptance criteria for Phase 0
 
@@ -310,17 +312,30 @@ The default remains the maintainer-tested NVIDIA CDI path:
 ./scripts/benchmark-vulkan /absolute/path/to/model.gguf
 ```
 
-The candidate Mesa/DRI path is selected explicitly:
+The Mesa/DRI path is selected explicitly:
 
 ```bash
 VULKAN_RUNTIME=mesa-dri ./scripts/check-vulkan-container
+VULKAN_RUNTIME=mesa-dri   ./scripts/benchmark-vulkan /absolute/path/to/model.gguf
 ```
 
 For rootless Podman, the Mesa profile preserves supplementary groups with
 `--group-add keep-groups` and passes the selected DRM render node into the
-container. This path has been validated for container discovery and backend
-initialization on an AMD Radeon RX 7800 XT using RADV. It does not yet establish
-model offload, benchmark performance, or wider AMD and Intel compatibility.
+container. Contributor evidence on an AMD Radeon RX 7800 XT using RADV now
+validates container discovery, backend initialization, Qwen2.5 7B Instruct
+Q4_K_M loading, full `29/29` layer offload, and controlled benchmark execution.
+
+Measured performance was:
+
+```text
+pp512: 944.51 ± 8.64 tokens/s
+tg128:  99.23 ± 0.20 tokens/s
+```
+
+The full configuration and evidence boundaries are documented in
+[AMD Radeon RX 7800 XT Vulkan benchmark](amd-rx7800xt-vulkan-benchmark.md).
+This result does not establish interactive coding-agent behaviour, extended
+stability, or wider AMD and Intel compatibility.
 
 A contributor can collect host-only evidence without building the image:
 
